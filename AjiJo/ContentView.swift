@@ -157,7 +157,7 @@ struct ContentView: View {
                 HStack(spacing: 16) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 15).fill(Color.black.opacity(0.18)).frame(width: 52, height: 52)
-                        Image(systemName: "plus").font(.system(size: 22, weight: .semibold))
+                        AjiIcon(name: "plus", size: 22, color: .black)
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Create project").font(.system(size: 17, weight: .bold))
@@ -219,7 +219,7 @@ struct ContentView: View {
             Text(selectedTab.rawValue).font(.system(size: 34, weight: .bold, design: .rounded))
             Text(pageSubtitle).font(.system(size: 14)).foregroundStyle(AjiTheme.muted)
             VStack(spacing: 12) {
-                AjiIcon(name: selectedTab.icon, size: 32).font(.system(size: 32)).foregroundStyle(AjiTheme.orange)
+                AjiIcon(name: selectedTab.icon, size: 32, color: AjiTheme.orange).font(.system(size: 32)).foregroundStyle(AjiTheme.orange)
                 Text("Coming in a future update").font(.system(size: 16, weight: .semibold))
                 Text("This space is reserved for the next AjiJo tools.").font(.system(size: 12)).foregroundStyle(AjiTheme.muted).multilineTextAlignment(.center)
             }
@@ -242,7 +242,7 @@ struct ContentView: View {
             ForEach(AppTab.allCases, id: \.self) { tab in
                 Button { withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) { selectedTab = tab } } label: {
                     VStack(spacing: 6) {
-                        AjiIcon(name: tab.icon, size: 17).font(.system(size: 17, weight: .semibold))
+                        AjiIcon(name: tab.icon, size: 17, color: selectedTab == tab ? AjiTheme.orange : AjiTheme.muted).font(.system(size: 17, weight: .semibold))
                         Text(tab.rawValue).font(.system(size: 9, weight: .semibold))
                     }
                     .foregroundStyle(selectedTab == tab ? AjiTheme.orange : AjiTheme.muted)
@@ -269,7 +269,7 @@ private struct ProjectRow: View {
         HStack(spacing: 13) {
             ZStack {
                 RoundedRectangle(cornerRadius: 12).fill(project.tint.opacity(0.15))
-                AjiIcon(name: "waveform.path", size: 20).font(.system(size: 20, weight: .semibold)).foregroundStyle(project.tint)
+                AjiIcon(name: "waveform.path", size: 20, color: project.tint).font(.system(size: 20, weight: .semibold)).foregroundStyle(project.tint)
             }
             .frame(width: 54, height: 54)
             VStack(alignment: .leading, spacing: 5) {
@@ -406,7 +406,7 @@ private struct ChangelogSheet: View {
 
     private func changelogItem(_ icon: String, _ title: String) -> some View {
         HStack(spacing: 11) {
-            Image(systemName: icon).foregroundStyle(AjiTheme.orange).frame(width: 20)
+            AjiIcon(name: icon, size: 18, color: AjiTheme.orange).frame(width: 20)
             Text(title).font(.system(size: 13)).foregroundStyle(.white.opacity(0.86))
         }
     }
