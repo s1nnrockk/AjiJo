@@ -36,6 +36,7 @@ struct ContentView: View {
     @State private var selectedTab: AppTab = .projects
     @State private var showingNewProject = false
     @State private var showingChangelog = false
+    @State private var activeProject: MotionProject?
     @State private var projects: [MotionProject] = [
         .init(name: "Untitled composition", dimensions: "1080 × 1920 · 30 FPS", updated: "Just now", tint: AjiTheme.orange),
         .init(name: "Motion study 01", dimensions: "1920 × 1080 · 60 FPS", updated: "Yesterday", tint: Color(red: 0.95, green: 0.45, blue: 0.18))
@@ -63,11 +64,16 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showingNewProject) {
             NewProjectSheet { name, size, fps in
-                projects.insert(.init(name: name, dimensions: "\(size) · \(fps) FPS", updated: "Just now", tint: AjiTheme.orange), at: 0)
+                let project = MotionProject(name: name, dimensions: "\(size) · \(fps) FPS", updated: "Just now", tint: AjiTheme.orange)
+                projects.insert(project, at: 0)
                 selectedTab = .projects
+                activeProject = project
             }
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
+        }
+        .fullScreenCover(item: $activeProject) { project in
+            EditorView(project: project)
         }
         .sheet(isPresented: $showingChangelog) {
             ChangelogSheet()
@@ -110,8 +116,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 7) {
                 Text("YOUR CREATIVE SPACE").font(.system(size: 10, weight: .bold)).tracking(2.2).foregroundStyle(AjiTheme.orange)
-                Text("Make it
-move.").font(.system(size: 42, weight: .bold, design: .rounded)).tracking(-1.8).lineSpacing(-5)
+                Text("Make it\nmove.").font(.system(size: 42, weight: .bold, design: .rounded)).tracking(-1.8).lineSpacing(-5)
                 Text("Everything starts with an idea.").font(.system(size: 14)).foregroundStyle(AjiTheme.muted)
             }
 
@@ -145,7 +150,7 @@ move.").font(.system(size: 42, weight: .bold, design: .rounded)).tracking(-1.8).
             } else {
                 VStack(spacing: 11) {
                     ForEach(projects) { project in
-                        ProjectRow(project: project)
+                        ProjectRow(project: project) { activeProject = project }
                     }
                 }
             }
@@ -225,7 +230,9 @@ move.").font(.system(size: 42, weight: .bold, design: .rounded)).tracking(-1.8).
 
 private struct ProjectRow: View {
     let project: MotionProject
+    let onOpen: () -> Void
     var body: some View {
+        Button(action: onOpen) {
         HStack(spacing: 13) {
             ZStack {
                 RoundedRectangle(cornerRadius: 12).fill(project.tint.opacity(0.15))
@@ -242,6 +249,8 @@ private struct ProjectRow: View {
         }
         .padding(12)
         .background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -347,7 +356,7 @@ private struct ChangelogSheet: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Done") { dismiss() }.foregroundStyle(AjiTheme.orange)
                 }
             }
