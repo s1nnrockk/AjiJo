@@ -48,3 +48,13 @@ xcodebuild -project AjiJo.xcodeproj -scheme AjiJo -sdk iphoneos -configuration R
 
 ## License
 MIT
+
+
+### Media and rendering (0.6.0)
+- Import still photos from Photos.
+- Import video and audio files through the iOS Files picker.
+- Export a 10-second animated composition to MP4, with selected effects rendered into the frames.
+- Mix the first imported audio layer into the exported MP4.
+- Additional effects: Sepia, Invert, Vignette, Sharpen, Contrast, Fade, Cool, and Vintage.
+
+Current limits: video export is capped at 30 FPS and 1280 px per dimension. The timeline is still a 10-second prototype; clip trimming, multiple audio tracks, and detailed media waveform editing are not implemented yet.
