@@ -48,6 +48,12 @@ struct EditorView: View {
             VStack(spacing: 0) {
                 topBar
                 previewStage.frame(maxHeight: .infinity)
+                ForEach(layers.filter { $0.visible && $0.kind == .audio }, id: \.id) { layer in
+                    if let name = layer.assetName {
+                        TimelineAudioPreview(url: ProjectStore.mediaURL(named: name), playhead: playhead,
+                                             isPlaying: isPlaying, sourceIn: layer.sourceIn, sourceOut: layer.sourceOut)
+                    }
+                }
                 transport
                 timeline
                 toolBar
@@ -76,6 +82,10 @@ struct EditorView: View {
         .onChange(of: layers.map(\.locked)) { _ in persistDocument() }
         .onChange(of: layers.map(\.basePose)) { _ in persistDocument() }
         .onChange(of: layers.map(\.keyframes)) { _ in persistDocument() }
+        .onChange(of: layers.map(\.sourceIn)) { _ in persistDocument() }
+        .onChange(of: layers.map(\.sourceOut)) { _ in persistDocument() }
+        .onChange(of: layers.map(\.effectName)) { _ in persistDocument() }
+        .onChange(of: layers.map(\.effectAmount)) { _ in persistDocument() }
         .animation(.spring(response: 0.34, dampingFraction: 0.84), value: selectedLayer)
         .sheet(isPresented: $showLayerPicker) { addLayerSheet }
         .sheet(isPresented: $showInspector) { inspectorSheet }
@@ -201,8 +211,11 @@ struct EditorView: View {
                 .font(.system(size: max(19, canvasWidth * 0.105), weight: .black, design: .rounded))
                 .tracking(-1.5)
             case .video:
-                if let assetName = layer.assetName, let image = MediaAssetStore.thumbnail(for: ProjectStore.mediaURL(named: assetName)) {
-                    Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: canvasWidth * 0.78, maxHeight: canvasHeight * 0.78).clipShape(RoundedRectangle(cornerRadius: 10))
+                if let assetName = layer.assetName, playhead <= layer.sourceOut - layer.sourceIn {
+                    TimelineVideoPreview(url: ProjectStore.mediaURL(named: assetName), playhead: playhead,
+                                         isPlaying: isPlaying, sourceIn: layer.sourceIn, sourceOut: layer.sourceOut)
+                        .frame(maxWidth: canvasWidth * 0.82, maxHeight: canvasHeight * 0.82)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
                 } else { AjiIcon(name: "video", size: 32, color: EditorPalette.orange) }
             case .audio:
                 VStack(spacing: 8) { AjiIcon(name: "waveform", size: 30, color: EditorPalette.orange); Text(layer.name).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white) }
@@ -224,6 +237,7 @@ struct EditorView: View {
                 }
             }
         }
+        .modifier(AjiLayerEffectModifier(effect: layer.effectName, amount: layer.effectAmount))
         .opacity(pose.opacity)
         .scaleEffect(pose.scale)
         .rotationEffect(.degrees(pose.rotation))
@@ -434,7 +448,7 @@ struct EditorView: View {
         }
     }
 
-    private func addLayer(kind: EditorLayer.Kind, assetName: String? = nil) {
+    private func addLayer(kind: EditorLayer.Kind, assetName: String? = nil, sourceDuration: Double? = nil) {
         var layer = EditorLayer(
             name: "\(kind.clipName) \(layers.filter { $0.kind == kind }.count + 1)",
             kind: kind,
@@ -443,6 +457,7 @@ struct EditorView: View {
             locked: false
         )
         layer.assetName = assetName
+        layer.sourceOut = sourceDuration ?? duration
         withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
             layers.insert(layer, at: 0)
             selectedLayer = 0
@@ -466,6 +481,10 @@ struct EditorView: View {
                         }
 
                         if layers.indices.contains(selectedLayer) {
+                            layerEffectsSection
+                            if layers[selectedLayer].kind == .video || layers[selectedLayer].kind == .audio {
+                                clipTrimSection
+                            }
                             HStack {
                                 HStack(spacing: 8) { AjiIcon(name: "eye", size: 16); Text(aj("Visible")) }
                                 Spacer()
@@ -510,6 +529,78 @@ struct EditorView: View {
         .presentationDetents([.medium, .large])
     }
 
+
+
+    private let availableEffects = ["Off", "Soft Blur", "Glow", "Monochrome", "Warm", "Dream", "Sepia", "Invert", "Vignette", "Sharpen", "Contrast", "Fade", "Cool", "Vintage"]
+
+    private var selectedLayerMediaDuration: Double {
+        guard layers.indices.contains(selectedLayer),
+              let name = layers[selectedLayer].assetName else { return duration }
+        return max(0.1, MediaAssetStore.duration(for: ProjectStore.mediaURL(named: name)))
+    }
+
+    private var layerEffectsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("LAYER EFFECT").font(.system(size: 9, weight: .bold)).tracking(1.4).foregroundStyle(EditorPalette.orange)
+            Menu {
+                ForEach(availableEffects, id: \.self) { effect in
+                    Button(effect) {
+                        layers[selectedLayer].effectName = effect
+                        persistDocument()
+                    }
+                }
+            } label: {
+                HStack {
+                    Text(layers[selectedLayer].effectName).font(.system(size: 13, weight: .semibold))
+                    Spacer()
+                    AjiIcon(name: "chevron.down", size: 12, color: EditorPalette.orange)
+                }
+                .foregroundStyle(.white)
+                .padding(13)
+                .background(EditorPalette.panel, in: RoundedRectangle(cornerRadius: 12))
+            }
+            HStack {
+                Text("Intensity").font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.75))
+                Spacer()
+                Text("\(Int(layers[selectedLayer].effectAmount * 100))%")
+                    .font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(EditorPalette.orange)
+            }
+            Slider(value: $layers[selectedLayer].effectAmount, in: 0...1).tint(EditorPalette.orange)
+        }
+        .padding(14)
+        .background(EditorPalette.panel.opacity(0.7), in: RoundedRectangle(cornerRadius: 15))
+    }
+
+    private var clipTrimSection: some View {
+        let maxDuration = selectedLayerMediaDuration
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("SOURCE TRIM").font(.system(size: 9, weight: .bold)).tracking(1.4).foregroundStyle(EditorPalette.orange)
+            VStack(spacing: 6) {
+                HStack {
+                    Text("IN").font(.system(size: 10, weight: .bold)).foregroundStyle(EditorPalette.muted)
+                    Spacer()
+                    Text(String(format: "%.2fs", layers[selectedLayer].sourceIn))
+                        .font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.white)
+                }
+                Slider(value: $layers[selectedLayer].sourceIn,
+                       in: 0...max(0.01, min(maxDuration - 0.1, layers[selectedLayer].sourceOut - 0.1)))
+                    .tint(EditorPalette.orange)
+                    HStack {
+                        Text("OUT").font(.system(size: 10, weight: .bold)).foregroundStyle(EditorPalette.muted)
+                        Spacer()
+                        Text(String(format: "%.2fs", layers[selectedLayer].sourceOut))
+                            .font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.white)
+                    }
+                    Slider(value: $layers[selectedLayer].sourceOut,
+                           in: min(maxDuration, layers[selectedLayer].sourceIn + 0.1)...maxDuration)
+                        .tint(EditorPalette.orange)
+                }
+            Text("Trim points are saved with this project.")
+                .font(.system(size: 9)).foregroundStyle(EditorPalette.muted)
+        }
+        .padding(14)
+        .background(EditorPalette.panel.opacity(0.7), in: RoundedRectangle(cornerRadius: 15))
+    }
 
     private var effectsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -607,7 +698,8 @@ struct EditorView: View {
             defer { if access { source.stopAccessingSecurityScopedResource() } }
             let ext = source.pathExtension.isEmpty ? (kind == .video ? "mp4" : "m4a") : source.pathExtension
             guard let name = ProjectStore.saveMedia(source, ext: ext) else { throw CocoaError(.fileWriteUnknown) }
-            addLayer(kind: kind, assetName: name)
+            let mediaDuration = MediaAssetStore.duration(for: ProjectStore.mediaURL(named: name))
+            addLayer(kind: kind, assetName: name, sourceDuration: mediaDuration)
             persistDocument()
         } catch { mediaError = error.localizedDescription }
     }
@@ -626,7 +718,10 @@ struct EditorView: View {
         let fps = min(30, max(24, frameRate))
         let totalFrames = Int(duration * Double(fps))
         do {
-            let url = try await AjiVideoExporter.export(width: width, height: height, fps: fps, frameCount: totalFrames, audioURL: layers.first(where: { $0.kind == .audio && $0.assetName != nil }).map { ProjectStore.mediaURL(named: $0.assetName!) }) { frame in
+            let url = try await AjiVideoExporter.export(width: width, height: height, fps: fps, frameCount: totalFrames, audioURLs: layers.filter { $0.kind == .audio && $0.assetName != nil }.compactMap { layer in
+                guard let name = layer.assetName else { return nil }
+                return ProjectStore.mediaURL(named: name)
+            }) { frame in
                 let time = Double(frame) / Double(fps)
                 let canvas = AjiExportCanvas(layers: layers, time: time, effect: selectedEffect, amount: effectAmount)
                     .frame(width: CGFloat(width), height: CGFloat(height))
