@@ -1,5 +1,7 @@
 import SwiftUI
 import Combine
+import PhotosUI
+import UIKit
 
 struct EditorView: View {
     let project: MotionProject
@@ -11,6 +13,7 @@ struct EditorView: View {
     @State private var showLayerPicker = false
     @State private var showInspector = false
     @State private var showExportNotice = false
+    @State private var selectedPhoto: PhotosPickerItem?
     @State private var layers: [EditorLayer] = [
         .init(name: "Shape 01", kind: .shape, color: EditorPalette.orange, visible: true, locked: false),
         .init(name: "Text layer", kind: .text, color: .white, visible: true, locked: false),
@@ -37,6 +40,29 @@ struct EditorView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .onAppear { restoreDocument() }
+        .onChange(of: selectedPhoto) { item in
+            guard let item else { return }
+            Task {
+                do {
+                    if let data = try await item.loadTransferable(type: Data.self),
+                       let filename = ProjectStore.saveImage(data) {
+                        await MainActor.run {
+                            addLayer(kind: .image, assetName: filename)
+                            persistDocument()
+                            selectedPhoto = nil
+                        }
+                    }
+                } catch {
+                    await MainActor.run { selectedPhoto = nil }
+                }
+            }
+        }
+        .onChange(of: layers.map(\.visible)) { _ in persistDocument() }
+        .onChange(of: layers.map(\.locked)) { _ in persistDocument() }
+        .onChange(of: layers.map(\.basePose)) { _ in persistDocument() }
+        .onChange(of: layers.map(\.keyframes)) { _ in persistDocument() }
+        .animation(.spring(response: 0.34, dampingFraction: 0.84), value: selectedLayer)
         .sheet(isPresented: $showLayerPicker) { addLayerSheet }
         .sheet(isPresented: $showInspector) { inspectorSheet }
         .alert("Export is coming soon", isPresented: $showExportNotice) {
@@ -60,7 +86,7 @@ struct EditorView: View {
     private var topBar: some View {
         HStack(spacing: 12) {
             Button { dismiss() } label: {
-                Image(systemName: "chevron.left")
+                AjiIcon(name: "chevron.left", size: 16)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 40, height: 40)
@@ -72,14 +98,14 @@ struct EditorView: View {
             }
             Spacer(minLength: 4)
             Button { showInspector = true } label: {
-                Image(systemName: "slider.horizontal.3")
+                AjiIcon(name: "slider.horizontal.3", size: 16, color: EditorPalette.orange)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(EditorPalette.orange)
                     .frame(width: 40, height: 40)
                     .background(EditorPalette.panel, in: RoundedRectangle(cornerRadius: 13))
             }
             Button { showExportNotice = true } label: {
-                Image(systemName: "square.and.arrow.up")
+                AjiIcon(name: "square.and.arrow.up", size: 16, color: .black)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.black)
                     .frame(width: 40, height: 40)
@@ -152,12 +178,21 @@ struct EditorView: View {
                 .font(.system(size: max(19, canvasWidth * 0.105), weight: .black, design: .rounded))
                 .tracking(-1.5)
             case .image:
-                ZStack {
-                    RoundedRectangle(cornerRadius: 16).fill(EditorPalette.panel)
-                    Image(systemName: "photo").font(.system(size: 30)).foregroundStyle(EditorPalette.orange)
-                    Text("IMAGE").font(.system(size: 8, weight: .bold)).tracking(1).foregroundStyle(EditorPalette.muted).offset(y: 27)
+                if let assetName = layer.assetName,
+                   let image = UIImage(contentsOfFile: ProjectStore.imageURL(named: assetName).path) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: canvasWidth * 0.72, maxHeight: canvasHeight * 0.72)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                } else {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 16).fill(EditorPalette.panel)
+                        AjiIcon(name: "photo", size: 30, color: EditorPalette.orange)
+                        Text("ADD PHOTO").font(.system(size: 8, weight: .bold)).tracking(1).foregroundStyle(EditorPalette.muted).offset(y: 27)
+                    }
+                    .frame(width: canvasWidth * 0.42, height: canvasWidth * 0.32)
                 }
-                .frame(width: canvasWidth * 0.42, height: canvasWidth * 0.32)
             }
         }
         .opacity(pose.opacity)
@@ -176,15 +211,15 @@ struct EditorView: View {
 
     private var transport: some View {
         HStack(spacing: 18) {
-            Button { playhead = 0 } label: { Image(systemName: "backward.end.fill") }
+            Button { playhead = 0 } label: { AjiIcon(name: "backward.end.fill", size: 15) }
             Button { isPlaying.toggle() } label: {
-                Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                AjiIcon(name: isPlaying ? "pause.fill" : "play.fill", size: 16, color: .black)
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(.black)
                     .frame(width: 43, height: 43)
                     .background(EditorPalette.orange, in: Circle())
             }
-            Button { playhead = min(duration, playhead + 1.0 / Double(frameRate)) } label: { Image(systemName: "forward.frame.fill") }
+            Button { playhead = min(duration, playhead + 1.0 / Double(frameRate)) } label: { AjiIcon(name: "forward.frame.fill", size: 15) }
             Spacer()
             Text(timecode).font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(.white)
             Text("/ 00:10").font(.system(size: 11, design: .monospaced)).foregroundStyle(EditorPalette.muted)
@@ -208,7 +243,7 @@ struct EditorView: View {
                 Text("\(layers.reduce(0) { $0 + $1.keyframes.count }) KEYFRAMES")
                     .font(.system(size: 8, weight: .bold, design: .monospaced)).foregroundStyle(EditorPalette.orange)
                 Button { showLayerPicker = true } label: {
-                    Label("Add", systemImage: "plus").font(.system(size: 10, weight: .bold)).foregroundStyle(EditorPalette.orange)
+                    HStack(spacing: 4) { AjiIcon(name: "plus", size: 11, color: EditorPalette.orange); Text("Add").font(.system(size: 10, weight: .bold)) }.foregroundStyle(EditorPalette.orange)
                 }
                 .padding(.leading, 10)
             }
@@ -220,7 +255,7 @@ struct EditorView: View {
                     ForEach(Array(layers.enumerated()), id: \.element.id) { index, layer in
                         Button { selectedLayer = index } label: {
                             HStack(spacing: 6) {
-                                Image(systemName: layer.kind.icon).font(.system(size: 11))
+                                AjiIcon(name: layer.kind.icon, size: 11, color: selectedLayer == index ? EditorPalette.orange : .white).font(.system(size: 11))
                                 Text(layer.name).font(.system(size: 9, weight: .medium)).lineLimit(1)
                                 Spacer(minLength: 0)
                             }
@@ -280,10 +315,10 @@ struct EditorView: View {
             .overlay(alignment: .bottom) { Rectangle().fill(Color.white.opacity(0.06)).frame(height: 1) }
 
             HStack(spacing: 10) {
-                Image(systemName: "minus.magnifyingglass").font(.system(size: 11)).foregroundStyle(EditorPalette.muted)
+                AjiIcon(name: "minus.magnifyingglass", size: 11, color: EditorPalette.muted).font(.system(size: 11)).foregroundStyle(EditorPalette.muted)
                 Slider(value: $playhead, in: 0...duration).tint(EditorPalette.orange)
                     .onEditingChanged { editing in if editing { isPlaying = false } }
-                Image(systemName: "plus.magnifyingglass").font(.system(size: 11)).foregroundStyle(EditorPalette.muted)
+                AjiIcon(name: "plus.magnifyingglass", size: 11, color: EditorPalette.muted).font(.system(size: 11)).foregroundStyle(EditorPalette.muted)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
@@ -302,7 +337,7 @@ struct EditorView: View {
                     if tool.0 == "Effects" { showInspector = true }
                 } label: {
                     VStack(spacing: 6) {
-                        Image(systemName: tool.1).font(.system(size: 17, weight: .semibold))
+                        AjiIcon(name: tool.1, size: 17, color: selectedTool == tool.0 ? EditorPalette.orange : EditorPalette.muted).font(.system(size: 17, weight: .semibold))
                         Text(tool.0).font(.system(size: 9, weight: .semibold))
                     }
                     .foregroundStyle(selectedTool == tool.0 ? EditorPalette.orange : EditorPalette.muted)
@@ -324,6 +359,15 @@ struct EditorView: View {
                 VStack(spacing: 10) {
                     addLayerButton("Shape layer", icon: "square", kind: .shape)
                     addLayerButton("Text layer", icon: "textformat", kind: .text)
+                    PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                        HStack(spacing: 13) {
+                            AjiIcon(name: "photo", size: 20, color: EditorPalette.orange).frame(width: 24)
+                            Text("Import photo").foregroundStyle(.white).font(.system(size: 14, weight: .semibold))
+                            Spacer()
+                            AjiIcon(name: "plus", size: 15, color: EditorPalette.muted)
+                        }
+                        .padding(15).background(EditorPalette.panel, in: RoundedRectangle(cornerRadius: 14))
+                    }
                     addLayerButton("Image placeholder", icon: "photo", kind: .image)
                     addLayerButton("Background", icon: "rectangle.fill", kind: .background)
                 }
@@ -346,24 +390,26 @@ struct EditorView: View {
             showLayerPicker = false
         } label: {
             HStack(spacing: 13) {
-                Image(systemName: icon).foregroundStyle(EditorPalette.orange).frame(width: 24)
+                AjiIcon(name: icon, size: 18, color: EditorPalette.orange).foregroundStyle(EditorPalette.orange).frame(width: 24)
                 Text(title).foregroundStyle(.white).font(.system(size: 14, weight: .semibold))
                 Spacer()
-                Image(systemName: "plus").foregroundStyle(EditorPalette.muted)
+                AjiIcon(name: "plus", size: 15, color: EditorPalette.muted).foregroundStyle(EditorPalette.muted)
             }
             .padding(15).background(EditorPalette.panel, in: RoundedRectangle(cornerRadius: 14))
         }
     }
 
-    private func addLayer(kind: EditorLayer.Kind) {
-        let layer = EditorLayer(
+    private func addLayer(kind: EditorLayer.Kind, assetName: String? = nil) {
+        var layer = EditorLayer(
             name: "\(kind.clipName) \(layers.filter { $0.kind == kind }.count + 1)",
             kind: kind,
             color: kind == .shape ? EditorPalette.orange : .white,
             visible: true,
             locked: false
         )
+        layer.assetName = assetName
         layers.insert(layer, at: 0)
+        persistDocument()
         selectedLayer = 0
         showInspector = kind == .shape || kind == .text
     }
@@ -382,12 +428,12 @@ struct EditorView: View {
 
                         if layers.indices.contains(selectedLayer) {
                             HStack {
-                                Label("Visible", systemImage: "eye")
+                                HStack(spacing: 8) { AjiIcon(name: "eye", size: 16); Text("Visible") }
                                 Spacer()
                                 Toggle("Visible", isOn: $layers[selectedLayer].visible).labelsHidden().tint(EditorPalette.orange)
                             }
                             HStack {
-                                Label("Locked", systemImage: "lock")
+                                HStack(spacing: 8) { AjiIcon(name: "lock", size: 16); Text("Locked") }
                                 Spacer()
                                 Toggle("Locked", isOn: $layers[selectedLayer].locked).labelsHidden().tint(EditorPalette.orange)
                             }
@@ -447,6 +493,7 @@ struct EditorView: View {
                 if !layers[selectedLayer].keyframes.isEmpty {
                     layers[selectedLayer].setKeyframe(at: playhead, pose: pose)
                 }
+                persistDocument()
             }
         )
     }
@@ -462,6 +509,17 @@ struct EditorView: View {
         layer.basePose = pose
         layer.setKeyframe(at: playhead, pose: pose)
         layers[selectedLayer] = layer
+        persistDocument()
+    }
+
+    private func restoreDocument() {
+        guard let document = ProjectStore.loadDocument(name: project.name), !document.layers.isEmpty else { return }
+        layers = document.layers.map { $0.restore() }
+        selectedLayer = 0
+    }
+
+    private func persistDocument() {
+        ProjectStore.saveDocument(name: project.name, dimensions: project.dimensions, layers: layers)
     }
 }
 
