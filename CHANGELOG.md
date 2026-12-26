@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0] — 2026-12-26
+### Added
+- Full-screen motion editor opened from recent projects and immediately after project creation.
+- Canvas preview with live layer visibility.
+- Timeline with layer clips, time ruler, playhead, and scrubber.
+- Playback controls and timecode display.
+- Add shape, text, image, and background layers.
+- Layer inspector with visibility and lock toggles.
+- Editor tool dock: Move, Shape, Text, Image, Effects.
+- Export entry point with a clear not-yet-available notice.
+
 ## [0.1.0] — 2026-12-26
 ### Added
 - Initial SwiftUI iOS app scaffold.
