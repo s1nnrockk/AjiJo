@@ -359,8 +359,10 @@ struct EditorView: View {
 
             HStack(spacing: 10) {
                 AjiIcon(name: "minus.magnifyingglass", size: 11, color: EditorPalette.muted).font(.system(size: 11)).foregroundStyle(EditorPalette.muted)
-                Slider(value: $playhead, in: 0...duration).tint(EditorPalette.orange)
-                    .onEditingChanged { editing in if editing { isPlaying = false } }
+                Slider(value: $playhead, in: 0...duration, onEditingChanged: { editing in
+                    if editing { isPlaying = false }
+                })
+                .tint(EditorPalette.orange)
                 AjiIcon(name: "plus.magnifyingglass", size: 11, color: EditorPalette.muted).font(.system(size: 11)).foregroundStyle(EditorPalette.muted)
             }
             .padding(.horizontal, 14)
