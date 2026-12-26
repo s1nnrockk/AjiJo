@@ -9,6 +9,7 @@ struct EditorView: View {
     @State private var selectedTool = "Move"
     @State private var showLayerPicker = false
     @State private var showInspector = false
+    @State private var showExportNotice = false
     @State private var layers: [EditorLayer] = [
         .init(name: "Shape 01", kind: .shape, color: Color(red: 1, green: 0.39, blue: 0.08), visible: true, locked: false),
         .init(name: "Text layer", kind: .text, color: .white, visible: true, locked: false),
@@ -36,6 +37,11 @@ struct EditorView: View {
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showLayerPicker) { addLayerSheet }
         .sheet(isPresented: $showInspector) { inspectorSheet }
+        .alert("Export is coming soon", isPresented: $showExportNotice) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text("The editor workspace is ready. Rendering and export will arrive in a later update.")
+        }
     }
 
     private var topBar: some View {
@@ -59,7 +65,7 @@ struct EditorView: View {
                     .frame(width: 40, height: 40)
                     .background(EditorPalette.panel, in: RoundedRectangle(cornerRadius: 13))
             }
-            Button {} label: {
+            Button { showExportNotice = true } label: {
                 Image(systemName: "square.and.arrow.up")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.black)
@@ -342,7 +348,7 @@ struct EditorView: View {
 }
 
 private struct EditorLayer: Identifiable {
-    enum Kind {
+    enum Kind: Equatable {
         case shape, text, image, background
         var icon: String {
             switch self {
