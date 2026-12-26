@@ -58,3 +58,12 @@ MIT
 - Additional effects: Sepia, Invert, Vignette, Sharpen, Contrast, Fade, Cool, and Vintage.
 
 Current limits: video export is capped at 30 FPS and 1280 px per dimension. The timeline is still a 10-second prototype; clip trimming, multiple audio tracks, and detailed media waveform editing are not implemented yet.
+
+
+### Timeline and layer controls (0.7.0)
+- Imported videos play in the editor preview, synchronized with the editor transport.
+- Multiple imported audio layers can play together and are mixed into MP4 exports.
+- Video and audio layers have source IN/OUT trim controls; clip duration is reflected in the timeline.
+- Each visual layer can have its own effect and intensity, persisted in the project and included in export.
+
+Current timeline limits: imported clips currently begin at composition time zero. Moving clips to arbitrary timeline positions, splitting clips, waveform display, and audio volume automation are still in development.
