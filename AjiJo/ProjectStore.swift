@@ -30,6 +30,8 @@ struct SavedLayer: Codable {
         case .shape: kind = "shape"
         case .text: kind = "text"
         case .image: kind = "image"
+        case .video: kind = "video"
+        case .audio: kind = "audio"
         case .background: kind = "background"
         }
         var r: CGFloat = 1, g: CGFloat = 1, b: CGFloat = 1, a: CGFloat = 1
@@ -47,6 +49,8 @@ struct SavedLayer: Codable {
         switch kind {
         case "text": layerKind = .text
         case "image": layerKind = .image
+        case "video": layerKind = .video
+        case "audio": layerKind = .audio
         case "background": layerKind = .background
         default: layerKind = .shape
         }
@@ -111,6 +115,14 @@ enum ProjectStore {
         guard let image = UIImage(data: data), let jpeg = image.jpegData(compressionQuality: 0.94) else { return nil }
         do { try jpeg.write(to: url, options: .atomic); return filename } catch { return nil }
     }
+
+    static func saveMedia(_ source: URL, ext: String) -> String? {
+        let filename = "media-\(UUID().uuidString).\(ext)"
+        let destination = root.appendingPathComponent(filename)
+        do { try FileManager.default.copyItem(at: source, to: destination); return filename } catch { return nil }
+    }
+
+    static func mediaURL(named filename: String) -> URL { root.appendingPathComponent(filename) }
 
     static func imageURL(named filename: String) -> URL {
         root.appendingPathComponent(filename)
