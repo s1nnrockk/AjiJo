@@ -5,6 +5,12 @@ import CoreVideo
 import CoreGraphics
 import UIKit
 
+struct AjiAudioClip {
+    let url: URL
+    let sourceIn: Double
+    let sourceOut: Double
+}
+
 struct ExportedMedia: Identifiable {
     let id = UUID()
     let url: URL
@@ -68,6 +74,7 @@ struct TimelineVideoPreview: View {
     }
 
     private func synchronize() {
+        player.currentItem?.forwardPlaybackEndTime = CMTime(seconds: max(sourceIn + 0.05, sourceOut), preferredTimescale: 600)
         let local = sourceIn + playhead
         if isPlaying {
             let current = player.currentTime().seconds
@@ -257,7 +264,7 @@ private struct AjiExportEffect: ViewModifier {
 }
 
 enum AjiVideoExporter {
-    static func export(width: Int, height: Int, fps: Int, frameCount: Int, audioURLs: [URL],
+    static func export(width: Int, height: Int, fps: Int, frameCount: Int, audioClips: [AjiAudioClip],
                        frameProvider: @MainActor (Int) -> UIImage?) async throws -> URL {
         let silentURL = FileManager.default.temporaryDirectory.appendingPathComponent("ajijo-video-\(UUID().uuidString).mp4")
         let writer = try AVAssetWriter(outputURL: silentURL, fileType: .mp4)
@@ -302,8 +309,8 @@ enum AjiVideoExporter {
         }
         guard writer.status == .completed else { throw writer.error ?? ExportError.writerFinish }
 
-        guard !audioURLs.isEmpty else { return silentURL }
-        return try await muxAudio(videoURL: silentURL, audioURLs: audioURLs)
+        guard !audioClips.isEmpty else { return silentURL }
+        return try await muxAudio(videoURL: silentURL, audioClips: audioClips)
     }
 
     private static func makePixelBuffer(_ image: UIImage, width: Int, height: Int) -> CVPixelBuffer? {
@@ -325,7 +332,7 @@ enum AjiVideoExporter {
         return buffer
     }
 
-    private static func muxAudio(videoURL: URL, audioURLs: [URL]) async throws -> URL {
+    private static func muxAudio(videoURL: URL, audioClips: [AjiAudioClip]) async throws -> URL {
         let composition = AVMutableComposition()
         let videoAsset = AVURLAsset(url: videoURL)
         guard let sourceVideo = try await videoAsset.loadTracks(withMediaType: .video).first,
@@ -334,13 +341,17 @@ enum AjiVideoExporter {
         }
         let videoDuration = try await videoAsset.load(.duration)
         try videoTrack.insertTimeRange(CMTimeRange(start: .zero, duration: videoDuration), of: sourceVideo, at: .zero)
-        for audioURL in audioURLs {
-            let audioAsset = AVURLAsset(url: audioURL)
+        for clip in audioClips {
+            let audioAsset = AVURLAsset(url: clip.url)
             guard let sourceAudio = try await audioAsset.loadTracks(withMediaType: .audio).first,
                   let audioTrack = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else { continue }
             let audioDuration = try await audioAsset.load(.duration)
-            let duration = CMTimeCompare(videoDuration, audioDuration) <= 0 ? videoDuration : audioDuration
-            try audioTrack.insertTimeRange(CMTimeRange(start: .zero, duration: duration), of: sourceAudio, at: .zero)
+            let sourceStart = CMTime(seconds: max(0, clip.sourceIn), preferredTimescale: 600)
+            let requestedDuration = CMTime(seconds: max(0.05, clip.sourceOut - clip.sourceIn), preferredTimescale: 600)
+            let availableDuration = CMTimeSubtract(audioDuration, sourceStart)
+            let clipDuration = CMTimeMinimum(videoDuration, CMTimeMinimum(requestedDuration, availableDuration))
+            guard CMTimeCompare(clipDuration, .zero) > 0 else { continue }
+            try audioTrack.insertTimeRange(CMTimeRange(start: sourceStart, duration: clipDuration), of: sourceAudio, at: .zero)
         }
         let output = FileManager.default.temporaryDirectory.appendingPathComponent("AjiJo-\(UUID().uuidString).mp4")
         guard let session = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality) else {
