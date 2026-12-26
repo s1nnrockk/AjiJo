@@ -6,7 +6,9 @@ The goal is to build a capable editor with a deliberately simple interface: OLED
 
 ## Current stage
 - Main workspace and project dashboard
+- Full-screen editor with canvas preview, layers, timeline, transport, and tool dock
 - New-project sheet with canvas presets, frame rate, and project naming
+- Layer creation and basic visibility/lock inspector
 - Bottom dock: Projects, Templates, Assets, Settings
 - Changelog screen
 - Initial iOS SwiftUI app scaffold
