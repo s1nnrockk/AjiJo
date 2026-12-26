@@ -153,7 +153,7 @@ struct ContentView: View {
     private var projectHome: some View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 7) {
-                Text("YOUR CREATIVE SPACE").font(.system(size: 10, weight: .bold)).tracking(2.2).foregroundStyle(AjiTheme.orange)
+                Text(aj("YOUR CREATIVE SPACE")).font(.system(size: 10, weight: .bold)).tracking(2.2).foregroundStyle(AjiTheme.orange)
                 Text("Make it\nmove.").font(.system(size: 42, weight: .bold, design: .rounded)).tracking(-1.8).lineSpacing(-5)
                 Text(aj("Everything starts with an idea.")).font(.system(size: 14)).foregroundStyle(AjiTheme.muted)
             }
@@ -196,8 +196,8 @@ struct ContentView: View {
             HStack(spacing: 12) {
                 AjiIcon(name: "sparkles", size: 18, color: AjiTheme.orange)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("AjiJo is just getting started").font(.system(size: 13, weight: .semibold))
-                    Text("More creative tools are on the way.").font(.system(size: 11)).foregroundStyle(AjiTheme.muted)
+                    Text(aj("AjiJo is just getting started")).font(.system(size: 13, weight: .semibold))
+                    Text(aj("More creative tools are on the way.")).font(.system(size: 11)).foregroundStyle(AjiTheme.muted)
                 }
                 Spacer()
                 Button { showingChangelog = true } label: {
@@ -213,7 +213,7 @@ struct ContentView: View {
         VStack(spacing: 10) {
             AjiIcon(name: "square", size: 30, color: AjiTheme.orange)
             Text(aj("No projects yet")).font(.system(size: 15, weight: .semibold))
-            Text("Create your first composition.").font(.system(size: 12)).foregroundStyle(AjiTheme.muted)
+            Text(aj("Create your first composition.")).font(.system(size: 12)).foregroundStyle(AjiTheme.muted)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 30)
         .background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 18))
@@ -273,11 +273,11 @@ struct ContentView: View {
     private var secondaryPage: some View {
         VStack(alignment: .leading, spacing: 18) {
             Text(aj(selectedTab.rawValue)).font(.system(size: 34, weight: .bold, design: .rounded))
-            Text(pageSubtitle).font(.system(size: 14)).foregroundStyle(AjiTheme.muted)
+            Text(aj(pageSubtitle)).font(.system(size: 14)).foregroundStyle(AjiTheme.muted)
             VStack(spacing: 12) {
                 AjiIcon(name: selectedTab.icon, size: 32, color: AjiTheme.orange).font(.system(size: 32)).foregroundStyle(AjiTheme.orange)
-                Text("Coming in a future update").font(.system(size: 16, weight: .semibold))
-                Text("This space is reserved for the next AjiJo tools.").font(.system(size: 12)).foregroundStyle(AjiTheme.muted).multilineTextAlignment(.center)
+                Text(aj("Coming in a future update")).font(.system(size: 16, weight: .semibold))
+                Text(aj("This space is reserved for the next AjiJo tools.")).font(.system(size: 12)).foregroundStyle(AjiTheme.muted).multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 46)
             .background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 22))
@@ -357,17 +357,17 @@ private struct NewProjectSheet: View {
                 AjiTheme.background.ignoresSafeArea()
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("NEW COMPOSITION").font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(AjiTheme.orange)
-                        Text("Set the scene.").font(.system(size: 29, weight: .bold, design: .rounded))
+                        Text(aj("New composition").uppercased()).font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(AjiTheme.orange)
+                        Text(aj("Set the scene.")).font(.system(size: 29, weight: .bold, design: .rounded))
                     }
                     VStack(alignment: .leading, spacing: 8) {
-                        fieldLabel("PROJECT NAME")
-                        TextField("Name your project", text: $name)
+                        fieldLabel(aj("Project name").uppercased())
+                        TextField(aj("Name your project"), text: $name)
                             .padding(14).background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 13))
                     }
                     VStack(alignment: .leading, spacing: 8) {
-                        fieldLabel("CANVAS SIZE")
-                        Picker("Canvas size", selection: $size) {
+                        fieldLabel(aj("Canvas size").uppercased())
+                        Picker(aj("Canvas size"), selection: $size) {
                             ForEach(sizes, id: \.self) { Text($0).tag($0) }
                         }
                         .pickerStyle(.menu).tint(AjiTheme.orange)
@@ -375,7 +375,7 @@ private struct NewProjectSheet: View {
                         .padding(10).background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 13))
                     }
                     VStack(alignment: .leading, spacing: 8) {
-                        fieldLabel("FRAME RATE")
+                        fieldLabel(aj("Frame rate").uppercased())
                         HStack(spacing: 8) {
                             ForEach([24, 30, 60], id: \.self) { value in
                                 Button { fps = value } label: {
@@ -392,7 +392,7 @@ private struct NewProjectSheet: View {
                         onCreate(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Untitled project" : name, size, fps)
                         dismiss()
                     } label: {
-                        Text("Create project").font(.system(size: 15, weight: .bold))
+                        Text(aj("Create project")).font(.system(size: 15, weight: .bold))
                             .foregroundStyle(.black).frame(maxWidth: .infinity).padding(16)
                             .background(AjiTheme.orange, in: RoundedRectangle(cornerRadius: 15))
                     }
@@ -401,7 +401,7 @@ private struct NewProjectSheet: View {
             }
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Cancel") { dismiss() }.foregroundStyle(AjiTheme.orange)
+                    Button(aj("Cancel")) { dismiss() }.foregroundStyle(AjiTheme.orange)
                 }
             }
         }
