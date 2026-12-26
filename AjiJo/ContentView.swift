@@ -4,7 +4,7 @@ private enum AjiTheme {
     static let background = Color(red: 0.018, green: 0.018, blue: 0.018)
     static let surface = Color(red: 0.075, green: 0.075, blue: 0.075)
     static let raised = Color(red: 0.105, green: 0.105, blue: 0.105)
-    static let orange = Color(red: 1.0, green: 0. forty, blue: 0.08)
+    static let orange = Color(red: 1.0, green: 0.40, blue: 0.08)
     static let muted = Color.white.opacity(0.48)
 }
 
@@ -302,7 +302,7 @@ private struct NewProjectSheet: View {
                 .padding(22)
             }
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Cancel") { dismiss() }.foregroundStyle(AjiTheme.orange)
                 }
             }
