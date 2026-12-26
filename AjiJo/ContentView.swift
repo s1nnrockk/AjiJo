@@ -1,0 +1,364 @@
+import SwiftUI
+
+private enum AjiTheme {
+    static let background = Color(red: 0.018, green: 0.018, blue: 0.018)
+    static let surface = Color(red: 0.075, green: 0.075, blue: 0.075)
+    static let raised = Color(red: 0.105, green: 0.105, blue: 0.105)
+    static let orange = Color(red: 1.0, green: 0. forty, blue: 0.08)
+    static let muted = Color.white.opacity(0.48)
+}
+
+private enum AppTab: String, CaseIterable {
+    case projects = "Projects"
+    case templates = "Templates"
+    case assets = "Assets"
+    case settings = "Settings"
+
+    var icon: String {
+        switch self {
+        case .projects: return "square.stack.3d.up.fill"
+        case .templates: return "square.grid.2x2"
+        case .assets: return "photo.on.rectangle.angled"
+        case .settings: return "slider.horizontal.3"
+        }
+    }
+}
+
+struct MotionProject: Identifiable {
+    let id = UUID()
+    var name: String
+    var dimensions: String
+    var updated: String
+    var tint: Color
+}
+
+struct ContentView: View {
+    @State private var selectedTab: AppTab = .projects
+    @State private var showingNewProject = false
+    @State private var showingChangelog = false
+    @State private var projects: [MotionProject] = [
+        .init(name: "Untitled composition", dimensions: "1080 × 1920 · 30 FPS", updated: "Just now", tint: AjiTheme.orange),
+        .init(name: "Motion study 01", dimensions: "1920 × 1080 · 60 FPS", updated: "Yesterday", tint: Color(red: 0.95, green: 0.45, blue: 0.18))
+    ]
+
+    var body: some View {
+        ZStack {
+            AjiTheme.background.ignoresSafeArea()
+            VStack(spacing: 0) {
+                header
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 26) {
+                        if selectedTab == .projects {
+                            projectHome
+                        } else {
+                            secondaryPage
+                        }
+                    }
+                    .padding(.horizontal, 22)
+                    .padding(.top, 24)
+                    .padding(.bottom, 28)
+                }
+                dock
+            }
+        }
+        .sheet(isPresented: $showingNewProject) {
+            NewProjectSheet { name, size, fps in
+                projects.insert(.init(name: name, dimensions: "\(size) · \(fps) FPS", updated: "Just now", tint: AjiTheme.orange), at: 0)
+                selectedTab = .projects
+            }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showingChangelog) {
+            ChangelogSheet()
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+    }
+
+    private var header: some View {
+        HStack {
+            HStack(spacing: 9) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10).fill(AjiTheme.orange).frame(width: 34, height: 34)
+                    Image(systemName: "a.square.fill").font(.system(size: 18, weight: .black)).foregroundStyle(.black)
+                }
+                Text("AjiJo").font(.system(size: 22, weight: .bold, design: .rounded)).tracking(-0.7)
+            }
+            Spacer()
+            Button { showingChangelog = true } label: {
+                Image(systemName: "clock.arrow.circlepath")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.8))
+                    .frame(width: 42, height: 42)
+                    .background(AjiTheme.surface, in: Circle())
+            }
+            Button { showingNewProject = true } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(.black)
+                    .frame(width: 42, height: 42)
+                    .background(AjiTheme.orange, in: Circle())
+            }
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+    }
+
+    private var projectHome: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 7) {
+                Text("YOUR CREATIVE SPACE").font(.system(size: 10, weight: .bold)).tracking(2.2).foregroundStyle(AjiTheme.orange)
+                Text("Make it
+move.").font(.system(size: 42, weight: .bold, design: .rounded)).tracking(-1.8).lineSpacing(-5)
+                Text("Everything starts with an idea.").font(.system(size: 14)).foregroundStyle(AjiTheme.muted)
+            }
+
+            Button { showingNewProject = true } label: {
+                HStack(spacing: 16) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 15).fill(Color.black.opacity(0.18)).frame(width: 52, height: 52)
+                        Image(systemName: "plus").font(.system(size: 22, weight: .semibold))
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Create project").font(.system(size: 17, weight: .bold))
+                        Text("Start with a blank canvas").font(.system(size: 12)).foregroundStyle(.white.opacity(0.72))
+                    }
+                    Spacer()
+                    Image(systemName: "arrow.up.right").font(.system(size: 15, weight: .bold))
+                }
+                .foregroundStyle(.black)
+                .padding(17)
+                .background(AjiTheme.orange, in: RoundedRectangle(cornerRadius: 22))
+            }
+            .buttonStyle(.plain)
+
+            HStack {
+                Text("Recent projects").font(.system(size: 19, weight: .bold, design: .rounded))
+                Spacer()
+                Text("\(projects.count) PROJECTS").font(.system(size: 9, weight: .bold)).tracking(1.3).foregroundStyle(AjiTheme.muted)
+            }
+
+            if projects.isEmpty {
+                emptyProjects
+            } else {
+                VStack(spacing: 11) {
+                    ForEach(projects) { project in
+                        ProjectRow(project: project)
+                    }
+                }
+            }
+
+            HStack(spacing: 12) {
+                Image(systemName: "sparkles").foregroundStyle(AjiTheme.orange)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("AjiJo is just getting started").font(.system(size: 13, weight: .semibold))
+                    Text("More creative tools are on the way.").font(.system(size: 11)).foregroundStyle(AjiTheme.muted)
+                }
+                Spacer()
+                Button { showingChangelog = true } label: {
+                    Image(systemName: "arrow.right").foregroundStyle(AjiTheme.orange)
+                }
+            }
+            .padding(15)
+            .background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 17))
+        }
+    }
+
+    private var emptyProjects: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "square.dashed").font(.system(size: 30)).foregroundStyle(AjiTheme.orange)
+            Text("No projects yet").font(.system(size: 15, weight: .semibold))
+            Text("Create your first composition.").font(.system(size: 12)).foregroundStyle(AjiTheme.muted)
+        }
+        .frame(maxWidth: .infinity).padding(.vertical, 30)
+        .background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private var secondaryPage: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(selectedTab.rawValue).font(.system(size: 34, weight: .bold, design: .rounded))
+            Text(pageSubtitle).font(.system(size: 14)).foregroundStyle(AjiTheme.muted)
+            VStack(spacing: 12) {
+                Image(systemName: selectedTab.icon).font(.system(size: 32)).foregroundStyle(AjiTheme.orange)
+                Text("Coming in a future update").font(.system(size: 16, weight: .semibold))
+                Text("This space is reserved for the next AjiJo tools.").font(.system(size: 12)).foregroundStyle(AjiTheme.muted).multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 46)
+            .background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 22))
+        }
+    }
+
+    private var pageSubtitle: String {
+        switch selectedTab {
+        case .projects: return "Your compositions"
+        case .templates: return "Quick-start creative layouts"
+        case .assets: return "Your media and reusable elements"
+        case .settings: return "Make AjiJo feel like yours"
+        }
+    }
+
+    private var dock: some View {
+        HStack(spacing: 4) {
+            ForEach(AppTab.allCases, id: \.self) { tab in
+                Button { withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) { selectedTab = tab } } label: {
+                    VStack(spacing: 6) {
+                        Image(systemName: tab.icon).font(.system(size: 17, weight: .semibold))
+                        Text(tab.rawValue).font(.system(size: 9, weight: .semibold))
+                    }
+                    .foregroundStyle(selectedTab == tab ? AjiTheme.orange : AjiTheme.muted)
+                    .frame(maxWidth: .infinity).frame(height: 58)
+                    .background(selectedTab == tab ? AjiTheme.orange.opacity(0.11) : .clear, in: RoundedRectangle(cornerRadius: 15))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(7)
+        .background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 22))
+        .padding(.horizontal, 18)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
+        .background(AjiTheme.background)
+    }
+}
+
+private struct ProjectRow: View {
+    let project: MotionProject
+    var body: some View {
+        HStack(spacing: 13) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 12).fill(project.tint.opacity(0.15))
+                Image(systemName: "waveform.path").font(.system(size: 20, weight: .semibold)).foregroundStyle(project.tint)
+            }
+            .frame(width: 54, height: 54)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(project.name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                Text(project.dimensions).font(.system(size: 11)).foregroundStyle(AjiTheme.muted)
+                Text(project.updated).font(.system(size: 10)).foregroundStyle(AjiTheme.orange)
+            }
+            Spacer()
+            Image(systemName: "ellipsis").foregroundStyle(AjiTheme.muted).padding(.horizontal, 5)
+        }
+        .padding(12)
+        .background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+    }
+}
+
+private struct NewProjectSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = "My new project"
+    @State private var size = "1080 × 1920"
+    @State private var fps = 30
+    let onCreate: (String, String, Int) -> Void
+    private let sizes = ["1080 × 1920", "1920 × 1080", "1080 × 1080", "Custom"]
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                AjiTheme.background.ignoresSafeArea()
+                VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("NEW COMPOSITION").font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(AjiTheme.orange)
+                        Text("Set the scene.").font(.system(size: 29, weight: .bold, design: .rounded))
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        fieldLabel("PROJECT NAME")
+                        TextField("Name your project", text: $name)
+                            .padding(14).background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 13))
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        fieldLabel("CANVAS SIZE")
+                        Picker("Canvas size", selection: $size) {
+                            ForEach(sizes, id: \.self) { Text($0).tag($0) }
+                        }
+                        .pickerStyle(.menu).tint(AjiTheme.orange)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(10).background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 13))
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        fieldLabel("FRAME RATE")
+                        HStack(spacing: 8) {
+                            ForEach([24, 30, 60], id: \.self) { value in
+                                Button { fps = value } label: {
+                                    Text("\(value) FPS").font(.system(size: 13, weight: .semibold))
+                                        .foregroundStyle(fps == value ? .black : .white.opacity(0.7))
+                                        .frame(maxWidth: .infinity).padding(12)
+                                        .background(fps == value ? AjiTheme.orange : AjiTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+                                }
+                            }
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    Button {
+                        onCreate(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Untitled project" : name, size, fps)
+                        dismiss()
+                    } label: {
+                        Text("Create project").font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(.black).frame(maxWidth: .infinity).padding(16)
+                            .background(AjiTheme.orange, in: RoundedRectangle(cornerRadius: 15))
+                    }
+                }
+                .padding(22)
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Cancel") { dismiss() }.foregroundStyle(AjiTheme.orange)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func fieldLabel(_ title: String) -> some View {
+        Text(title).font(.system(size: 9, weight: .bold)).tracking(1.4).foregroundStyle(AjiTheme.muted)
+    }
+}
+
+private struct ChangelogSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                AjiTheme.background.ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("WHAT'S NEW").font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(AjiTheme.orange)
+                            Text("Changelog").font(.system(size: 32, weight: .bold, design: .rounded))
+                        }
+                        VStack(alignment: .leading, spacing: 15) {
+                            HStack {
+                                Text("v0.1.0 — First look").font(.system(size: 16, weight: .bold))
+                                Spacer()
+                                Text("DEC 26, 2026").font(.system(size: 9, weight: .bold)).foregroundStyle(AjiTheme.muted)
+                            }
+                            changelogItem("sparkles", "New orange + OLED visual identity")
+                            changelogItem("square.stack.3d.up", "Projects home with recent compositions")
+                            changelogItem("plus.square", "New project flow with canvas and FPS presets")
+                            changelogItem("dock.rectangle", "Bottom navigation dock")
+                            changelogItem("clock.arrow.circlepath", "Built-in changelog screen")
+                        }
+                        .padding(17).background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+                        Text("AjiJo is in active early development. Editing tools are not included in this first interface milestone.")
+                            .font(.system(size: 12)).foregroundStyle(AjiTheme.muted).lineSpacing(4)
+                    }
+                    .padding(22)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }.foregroundStyle(AjiTheme.orange)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func changelogItem(_ icon: String, _ title: String) -> some View {
+        HStack(spacing: 11) {
+            Image(systemName: icon).foregroundStyle(AjiTheme.orange).frame(width: 20)
+            Text(title).font(.system(size: 13)).foregroundStyle(.white.opacity(0.86))
+        }
+    }
+}
