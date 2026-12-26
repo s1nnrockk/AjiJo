@@ -18,7 +18,6 @@ struct EditorView: View {
     @State private var selectedTool = "Move"
     @State private var showLayerPicker = false
     @State private var showInspector = false
-    @State private var showExportNotice = false
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var showVideoImporter = false
     @State private var showAudioImporter = false
@@ -86,11 +85,6 @@ struct EditorView: View {
         .fileImporter(isPresented: $showVideoImporter, allowedContentTypes: [.movie, .mpeg4Movie]) { result in importFile(result, kind: .video) }
         .fileImporter(isPresented: $showAudioImporter, allowedContentTypes: [.audio]) { result in importFile(result, kind: .audio) }
         .alert("AjiJo", isPresented: Binding(get: { mediaError != nil }, set: { if !$0 { mediaError = nil } })) { Button("OK", role: .cancel) { mediaError = nil } } message: { Text(mediaError ?? "") }
-        .alert("Export is coming soon", isPresented: $showExportNotice) {
-            Button("OK", role: .cancel) { }
-        } message: {
-            Text(aj("The animation editor is taking shape. Video rendering will be added after the timeline and keyframe tools."))
-        }
         .onReceive(ticker) { _ in
             guard isPlaying else { return }
             if playhead + 1.0 / 60.0 >= duration {
@@ -126,12 +120,19 @@ struct EditorView: View {
                     .background(EditorPalette.panel, in: RoundedRectangle(cornerRadius: 13))
             }
             Button { Task { await exportComposition() } } label: {
-                AjiIcon(name: "square.and.arrow.up", size: 16, color: .black)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.black)
-                    .frame(width: 40, height: 40)
-                    .background(EditorPalette.orange, in: RoundedRectangle(cornerRadius: 13))
+                Group {
+                    if isExporting {
+                        ProgressView().tint(.black).frame(width: 40, height: 40)
+                    } else {
+                        AjiIcon(name: "square.and.arrow.up", size: 16, color: .black)
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.black)
+                            .frame(width: 40, height: 40)
+                    }
+                }
+                .background(EditorPalette.orange, in: RoundedRectangle(cornerRadius: 13))
             }
+            .disabled(isExporting)
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
