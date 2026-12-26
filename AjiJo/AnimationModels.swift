@@ -62,6 +62,10 @@ struct EditorLayer: Identifiable {
     var basePose = LayerPose()
     var keyframes: [LayerKeyframe] = []
     var assetName: String? = nil
+    var sourceIn: Double = 0
+    var sourceOut: Double = 10
+    var effectName: String = "Off"
+    var effectAmount: Double = 0.55
 
     func pose(at time: Double) -> LayerPose {
         guard !keyframes.isEmpty else { return basePose }
