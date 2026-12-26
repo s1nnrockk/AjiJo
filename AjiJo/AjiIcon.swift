@@ -46,13 +46,9 @@ struct AjiIcon: View {
                 line([CGPoint(x: 4,y: 6), CGPoint(x: 20,y: 6)])
                 line([CGPoint(x: 12,y: 6), CGPoint(x: 12,y: 20)])
                 line([CGPoint(x: 8,y: 20), CGPoint(x: 16,y: 20)])
-            case "square", "square.on.circle", "square.stack.3d.up.fill", "plus.square":
+            case "square", "square.on.circle", "square.stack.3d.up.fill":
                 rect(4,4,16,16,2)
                 if name.contains("stack") { line([CGPoint(x: 7,y: 2),CGPoint(x: 21,y: 2),CGPoint(x: 21,y: 16)]) }
-                if name == "plus.square" {
-                    line([CGPoint(x: 12,y: 8),CGPoint(x: 12,y: 16)])
-                    line([CGPoint(x: 8,y: 12),CGPoint(x: 16,y: 12)])
-                }
             case "square.grid.2x2":
                 rect(3,3,8,8,1); rect(13,3,8,8,1)
                 rect(3,13,8,8,1); rect(13,13,8,8,1)
@@ -116,7 +112,7 @@ struct AjiIcon: View {
                 line([CGPoint(x: 7,y: 12),CGPoint(x: 17,y: 12)])
                 line([CGPoint(x: 12,y: 7),CGPoint(x: 12,y: 17)])
             }
-            context.stroke(p, with: .foreground(color), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
+            context.stroke(p, with: .color(color), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
