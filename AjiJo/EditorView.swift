@@ -329,7 +329,7 @@ struct EditorView: View {
                                     RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.035))
                                     RoundedRectangle(cornerRadius: 6)
                                         .fill(layer.color.opacity(selectedLayer == index ? 0.78 : 0.34))
-                                        .frame(width: width * (index == 2 ? 0.98 : 0.98), height: 25)
+                                        .frame(width: width * ((layer.kind == .video || layer.kind == .audio) ? max(0.06, min(0.98, (layer.sourceOut - layer.sourceIn) / duration)) : 0.98), height: 25)
                                         .overlay(alignment: .leading) {
                                             Text(layer.kind.clipName)
                                                 .font(.system(size: 8, weight: .semibold)).foregroundStyle(.black.opacity(0.8)).padding(.horizontal, 7)
@@ -718,9 +718,9 @@ struct EditorView: View {
         let fps = min(30, max(24, frameRate))
         let totalFrames = Int(duration * Double(fps))
         do {
-            let url = try await AjiVideoExporter.export(width: width, height: height, fps: fps, frameCount: totalFrames, audioURLs: layers.filter { $0.kind == .audio && $0.assetName != nil }.compactMap { layer in
+            let url = try await AjiVideoExporter.export(width: width, height: height, fps: fps, frameCount: totalFrames, audioClips: layers.filter { $0.kind == .audio && $0.assetName != nil }.compactMap { layer in
                 guard let name = layer.assetName else { return nil }
-                return ProjectStore.mediaURL(named: name)
+                return AjiAudioClip(url: ProjectStore.mediaURL(named: name), sourceIn: layer.sourceIn, sourceOut: layer.sourceOut)
             }) { frame in
                 let time = Double(frame) / Double(fps)
                 let canvas = AjiExportCanvas(layers: layers, time: time, effect: selectedEffect, amount: effectAmount)
