@@ -718,7 +718,7 @@ struct EditorView: View {
         let fps = min(30, max(24, frameRate))
         let totalFrames = Int(duration * Double(fps))
         do {
-            let url = try await AjiVideoExporter.export(width: width, height: height, fps: fps, frameCount: totalFrames, audioClips: layers.filter { $0.kind == .audio && $0.assetName != nil }.compactMap { layer in
+            let url = try await AjiVideoExporter.export(width: width, height: height, fps: fps, frameCount: totalFrames, audioClips: layers.filter { ($0.kind == .audio || $0.kind == .video) && $0.assetName != nil }.compactMap { layer in
                 guard let name = layer.assetName else { return nil }
                 return AjiAudioClip(url: ProjectStore.mediaURL(named: name), sourceIn: layer.sourceIn, sourceOut: layer.sourceOut)
             }) { frame in
