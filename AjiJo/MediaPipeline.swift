@@ -32,6 +32,141 @@ enum MediaAssetStore {
         guard let frame = try? generator.copyCGImage(at: time, actualTime: nil) else { return nil }
         return UIImage(cgImage: frame)
     }
+
+    static func duration(for url: URL) -> Double {
+        let value = AVURLAsset(url: url).duration.seconds
+        return value.isFinite ? max(0.1, value) : 10
+    }
+}
+
+
+struct TimelineVideoPreview: View {
+    let url: URL
+    let playhead: Double
+    let isPlaying: Bool
+    let sourceIn: Double
+    let sourceOut: Double
+    @State private var player: AVPlayer
+
+    init(url: URL, playhead: Double, isPlaying: Bool, sourceIn: Double, sourceOut: Double) {
+        self.url = url
+        self.playhead = playhead
+        self.isPlaying = isPlaying
+        self.sourceIn = sourceIn
+        self.sourceOut = sourceOut
+        _player = State(initialValue: AVPlayer(url: url))
+    }
+
+    var body: some View {
+        PlayerLayerHost(player: player)
+            .onAppear { synchronize() }
+            .onChange(of: isPlaying) { _ in synchronize() }
+            .onChange(of: playhead) { _ in if !isPlaying { synchronize() } }
+            .onChange(of: sourceIn) { _ in synchronize() }
+            .onChange(of: sourceOut) { _ in synchronize() }
+            .onDisappear { player.pause() }
+    }
+
+    private func synchronize() {
+        let local = sourceIn + playhead
+        if isPlaying {
+            let current = player.currentTime().seconds
+            if !current.isFinite || current < sourceIn || current >= sourceOut || abs(current - local) > 0.65 {
+                player.seek(to: CMTime(seconds: min(sourceOut, max(sourceIn, local)), preferredTimescale: 600),
+                            toleranceBefore: .zero, toleranceAfter: .zero)
+            }
+            player.play()
+        } else {
+            player.pause()
+            player.seek(to: CMTime(seconds: min(sourceOut, max(sourceIn, local)), preferredTimescale: 600),
+                        toleranceBefore: .zero, toleranceAfter: .zero)
+        }
+    }
+}
+
+struct TimelineAudioPreview: View {
+    let url: URL
+    let playhead: Double
+    let isPlaying: Bool
+    let sourceIn: Double
+    let sourceOut: Double
+    @State private var player: AVPlayer
+
+    init(url: URL, playhead: Double, isPlaying: Bool, sourceIn: Double, sourceOut: Double) {
+        self.url = url
+        self.playhead = playhead
+        self.isPlaying = isPlaying
+        self.sourceIn = sourceIn
+        self.sourceOut = sourceOut
+        _player = State(initialValue: AVPlayer(url: url))
+    }
+
+    var body: some View {
+        Color.clear.frame(width: 1, height: 1).opacity(0.001)
+            .onAppear { synchronize() }
+            .onChange(of: isPlaying) { _ in synchronize() }
+            .onChange(of: playhead) { _ in if !isPlaying { synchronize() } }
+            .onChange(of: sourceIn) { _ in synchronize() }
+            .onChange(of: sourceOut) { _ in synchronize() }
+            .onDisappear { player.pause() }
+    }
+
+    private func synchronize() {
+        let local = sourceIn + playhead
+        if isPlaying {
+            let current = player.currentTime().seconds
+            if !current.isFinite || current < sourceIn || current >= sourceOut || abs(current - local) > 0.65 {
+                player.seek(to: CMTime(seconds: min(sourceOut, max(sourceIn, local)), preferredTimescale: 600),
+                            toleranceBefore: .zero, toleranceAfter: .zero)
+            }
+            player.play()
+        } else {
+            player.pause()
+            player.seek(to: CMTime(seconds: min(sourceOut, max(sourceIn, local)), preferredTimescale: 600),
+                        toleranceBefore: .zero, toleranceAfter: .zero)
+        }
+    }
+}
+
+private struct PlayerLayerHost: UIViewRepresentable {
+    let player: AVPlayer
+    func makeUIView(context: Context) -> PlayerLayerView {
+        let view = PlayerLayerView()
+        view.playerLayer.player = player
+        view.playerLayer.videoGravity = .resizeAspect
+        return view
+    }
+    func updateUIView(_ uiView: PlayerLayerView, context: Context) {
+        if uiView.playerLayer.player !== player { uiView.playerLayer.player = player }
+    }
+}
+
+private final class PlayerLayerView: UIView {
+    override class var layerClass: AnyClass { AVPlayerLayer.self }
+    var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+}
+
+struct AjiLayerEffectModifier: ViewModifier {
+    let effect: String
+    let amount: Double
+    func body(content: Content) -> some View {
+        switch effect {
+        case "Soft Blur": content.blur(radius: 9 * amount)
+        case "Glow": content.shadow(color: Color.orange.opacity(amount * 0.9), radius: 28 * amount)
+        case "Monochrome": content.saturation(1 - amount)
+        case "Warm": content.saturation(1 + amount * 0.35).hueRotation(.degrees(-18 * amount)).brightness(0.04 * amount)
+        case "Dream": content.blur(radius: 4 * amount).saturation(1 + amount * 0.25).brightness(0.08 * amount)
+        case "Sepia": content.colorMultiply(Color(red: 1, green: 0.78, blue: 0.52)).saturation(1 - amount * 0.65)
+        case "Invert": content.colorInvert().opacity(amount).overlay(content.opacity(1 - amount))
+        case "Vignette": content.overlay(RadialGradient(colors: [.clear, .black.opacity(amount * 0.78)], center: .center, startRadius: 30, endRadius: 700))
+        case "Sharpen": content.contrast(1 + amount * 0.8)
+        case "Contrast": content.contrast(1 + amount * 1.4)
+        case "Fade": content.opacity(1 - amount * 0.22).brightness(amount * 0.12).saturation(1 - amount * 0.4)
+        case "Cool": content.colorMultiply(Color(red: 0.72, green: 0.86, blue: 1)).saturation(1 + amount * 0.2)
+        case "Vintage": content.saturation(1 - amount * 0.45).contrast(1 + amount * 0.25).brightness(amount * 0.06).hueRotation(.degrees(-12 * amount))
+        default: content
+        }
+    }
 }
 
 struct AjiExportCanvas: View {
@@ -47,6 +182,7 @@ struct AjiExportCanvas: View {
                 ForEach(layers) { layer in
                     if layer.visible {
                         layerContent(layer, size: proxy.size)
+                            .modifier(AjiLayerEffectModifier(effect: layer.effectName, amount: layer.effectAmount))
                             .opacity(layer.pose(at: time).opacity)
                             .scaleEffect(layer.pose(at: time).scale)
                             .rotationEffect(.degrees(layer.pose(at: time).rotation))
@@ -86,7 +222,8 @@ struct AjiExportCanvas: View {
                     .frame(maxWidth: size.width * 0.82, maxHeight: size.height * 0.82)
             }
         case .video:
-            if let name = layer.assetName, let image = MediaAssetStore.thumbnail(for: ProjectStore.mediaURL(named: name), at: time) {
+            if let name = layer.assetName, time <= layer.sourceOut - layer.sourceIn,
+               let image = MediaAssetStore.thumbnail(for: ProjectStore.mediaURL(named: name), at: layer.sourceIn + time) {
                 Image(uiImage: image).resizable().scaledToFit()
                     .frame(maxWidth: size.width * 0.82, maxHeight: size.height * 0.82)
             }
@@ -120,7 +257,7 @@ private struct AjiExportEffect: ViewModifier {
 }
 
 enum AjiVideoExporter {
-    static func export(width: Int, height: Int, fps: Int, frameCount: Int, audioURL: URL?,
+    static func export(width: Int, height: Int, fps: Int, frameCount: Int, audioURLs: [URL],
                        frameProvider: @MainActor (Int) -> UIImage?) async throws -> URL {
         let silentURL = FileManager.default.temporaryDirectory.appendingPathComponent("ajijo-video-\(UUID().uuidString).mp4")
         let writer = try AVAssetWriter(outputURL: silentURL, fileType: .mp4)
@@ -165,8 +302,8 @@ enum AjiVideoExporter {
         }
         guard writer.status == .completed else { throw writer.error ?? ExportError.writerFinish }
 
-        guard let audioURL else { return silentURL }
-        return try await muxAudio(videoURL: silentURL, audioURL: audioURL)
+        guard !audioURLs.isEmpty else { return silentURL }
+        return try await muxAudio(videoURL: silentURL, audioURLs: audioURLs)
     }
 
     private static func makePixelBuffer(_ image: UIImage, width: Int, height: Int) -> CVPixelBuffer? {
@@ -188,7 +325,7 @@ enum AjiVideoExporter {
         return buffer
     }
 
-    private static func muxAudio(videoURL: URL, audioURL: URL) async throws -> URL {
+    private static func muxAudio(videoURL: URL, audioURLs: [URL]) async throws -> URL {
         let composition = AVMutableComposition()
         let videoAsset = AVURLAsset(url: videoURL)
         guard let sourceVideo = try await videoAsset.loadTracks(withMediaType: .video).first,
@@ -197,9 +334,10 @@ enum AjiVideoExporter {
         }
         let videoDuration = try await videoAsset.load(.duration)
         try videoTrack.insertTimeRange(CMTimeRange(start: .zero, duration: videoDuration), of: sourceVideo, at: .zero)
-        let audioAsset = AVURLAsset(url: audioURL)
-        if let sourceAudio = try await audioAsset.loadTracks(withMediaType: .audio).first,
-           let audioTrack = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+        for audioURL in audioURLs {
+            let audioAsset = AVURLAsset(url: audioURL)
+            guard let sourceAudio = try await audioAsset.loadTracks(withMediaType: .audio).first,
+                  let audioTrack = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else { continue }
             let audioDuration = try await audioAsset.load(.duration)
             let duration = CMTimeCompare(videoDuration, audioDuration) <= 0 ? videoDuration : audioDuration
             try audioTrack.insertTimeRange(CMTimeRange(start: .zero, duration: duration), of: sourceAudio, at: .zero)
