@@ -119,6 +119,7 @@ struct TimelineAudioPreview: View {
     }
 
     private func synchronize() {
+        player.currentItem?.forwardPlaybackEndTime = CMTime(seconds: max(sourceIn + 0.05, sourceOut), preferredTimescale: 600)
         let local = sourceIn + playhead
         if isPlaying {
             let current = player.currentTime().seconds
