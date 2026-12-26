@@ -444,8 +444,11 @@ struct EditorView: View {
                             poseControl("Rotation", value: poseBinding(\.rotation), range: -180...180, display: { "\(Int($0))°" })
                             poseControl("Opacity", value: poseBinding(\.opacity), range: 0...1, display: { "\(Int($0 * 100))%" })
                             Button(action: addKeyframe) {
-                                Label("Add keyframe at \(timecode)", systemImage: "diamond.fill")
-                                    .font(.system(size: 13, weight: .bold))
+                                HStack(spacing: 8) {
+                                    AjiIcon(name: "diamond.fill", size: 15, color: .black)
+                                    Text("Add keyframe at \(timecode)")
+                                }
+                                .font(.system(size: 13, weight: .bold))
                                     .foregroundStyle(.black)
                                     .frame(maxWidth: .infinity).padding(14)
                                     .background(EditorPalette.orange, in: RoundedRectangle(cornerRadius: 13))
