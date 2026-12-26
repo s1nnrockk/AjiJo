@@ -7,7 +7,7 @@
 - Source IN and OUT trimming controls for imported video and audio clips.
 - Trimmed clip lengths reflected visually on the timeline.
 - Per-layer effect selection and intensity, saved with the project and rendered during MP4 export.
-- MP4 export now mixes every imported audio layer and respects each audio clip's source trim range.
+- MP4 export mixes every imported audio layer plus the audio embedded in imported videos, respecting each source trim range.
 
 ### Notes
 - Media clips currently start at composition time zero; moving clips to arbitrary timeline positions is the next timeline milestone.
