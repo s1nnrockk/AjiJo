@@ -338,18 +338,22 @@ private struct ChangelogSheet: View {
                         }
                         VStack(alignment: .leading, spacing: 15) {
                             HStack {
-                                Text("v0.2.0 — Editor preview").font(.system(size: 16, weight: .bold))
+                                Text("v0.3.0 — Keyframe animation").font(.system(size: 16, weight: .bold))
                                 Spacer()
                                 Text("DEC 26, 2026").font(.system(size: 9, weight: .bold)).foregroundStyle(AjiTheme.muted)
                             }
-                            changelogItem("sparkles", "New orange + OLED visual identity")
+                            changelogItem("diamond.fill", "Keyframes for position, scale, rotation, and opacity")
+                            changelogItem("play.fill", "Looping timeline playback at project FPS")
+                            changelogItem("slider.horizontal.3", "Simple layer properties panel")
+                            changelogItem("square.stack.3d.up", "Timeline keyframe markers")
+                            changelogItem("sparkles", "OLED + orange visual identity")
                             changelogItem("square.stack.3d.up", "Projects home with recent compositions")
                             changelogItem("plus.square", "New project flow with canvas and FPS presets")
                             changelogItem("dock.rectangle", "Bottom navigation dock")
                             changelogItem("clock.arrow.circlepath", "Built-in changelog screen")
                         }
                         .padding(17).background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 18))
-                        Text("The full-screen editor workspace is now in place. Keyframe animation, live playback, effects processing, and final rendering are still in development.")
+                        Text("The first animation tools are ready. Media import, effects, audio, and video export are still in development.")
                             .font(.system(size: 12)).foregroundStyle(AjiTheme.muted).lineSpacing(4)
                     }
                     .padding(22)
