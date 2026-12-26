@@ -346,7 +346,7 @@ struct EditorView: View {
                 } label: {
                     VStack(spacing: 6) {
                         AjiIcon(name: tool.1, size: 17, color: selectedTool == tool.0 ? EditorPalette.orange : EditorPalette.muted).font(.system(size: 17, weight: .semibold))
-                        Text(tool.0).font(.system(size: 9, weight: .semibold))
+                        Text(aj(tool.0)).font(.system(size: 9, weight: .semibold))
                     }
                     .foregroundStyle(selectedTool == tool.0 ? EditorPalette.orange : EditorPalette.muted)
                     .frame(maxWidth: .infinity).frame(height: 57)
@@ -365,8 +365,8 @@ struct EditorView: View {
             ZStack {
                 EditorPalette.background.ignoresSafeArea()
                 VStack(spacing: 10) {
-                    addLayerButton("Shape layer", icon: "square", kind: .shape)
-                    addLayerButton("Text layer", icon: "textformat", kind: .text)
+                    addLayerButton(aj("Shape layer"), icon: "square", kind: .shape)
+                    addLayerButton(aj("Text layer"), icon: "textformat", kind: .text)
                     PhotosPicker(selection: $selectedPhoto, matching: .images) {
                         HStack(spacing: 13) {
                             AjiIcon(name: "photo", size: 20, color: EditorPalette.orange).frame(width: 24)
@@ -376,8 +376,8 @@ struct EditorView: View {
                         }
                         .padding(15).background(EditorPalette.panel, in: RoundedRectangle(cornerRadius: 14))
                     }
-                    addLayerButton("Image placeholder", icon: "photo", kind: .image)
-                    addLayerButton("Background", icon: "rectangle.fill", kind: .background)
+                    addLayerButton(aj("Image placeholder"), icon: "photo", kind: .image)
+                    addLayerButton(aj("Background"), icon: "rectangle.fill", kind: .background)
                 }
                 .padding(20)
             }
