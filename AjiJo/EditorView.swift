@@ -2,6 +2,8 @@ import SwiftUI
 import Combine
 import PhotosUI
 import UIKit
+import UniformTypeIdentifiers
+import AVKit
 
 struct EditorView: View {
     let project: MotionProject
@@ -18,6 +20,12 @@ struct EditorView: View {
     @State private var showInspector = false
     @State private var showExportNotice = false
     @State private var selectedPhoto: PhotosPickerItem?
+    @State private var showVideoImporter = false
+    @State private var showAudioImporter = false
+    @State private var exportURL: URL?
+    @State private var isExporting = false
+    @State private var exportProgress: Double = 0
+    @State private var mediaError: String?
     @State private var layers: [EditorLayer] = [
         .init(name: "Shape 01", kind: .shape, color: EditorPalette.orange, visible: true, locked: false),
         .init(name: "Text layer", kind: .text, color: .white, visible: true, locked: false),
@@ -72,6 +80,12 @@ struct EditorView: View {
         .animation(.spring(response: 0.34, dampingFraction: 0.84), value: selectedLayer)
         .sheet(isPresented: $showLayerPicker) { addLayerSheet }
         .sheet(isPresented: $showInspector) { inspectorSheet }
+        .sheet(item: Binding(get: { exportURL.map { ExportedMedia(url: $0) } }, set: { exportURL = $0?.url })) { item in
+            ActivityShareSheet(items: [item.url]).ignoresSafeArea()
+        }
+        .fileImporter(isPresented: $showVideoImporter, allowedContentTypes: [.movie, .mpeg4Movie]) { result in importFile(result, kind: .video) }
+        .fileImporter(isPresented: $showAudioImporter, allowedContentTypes: [.audio]) { result in importFile(result, kind: .audio) }
+        .alert("AjiJo", isPresented: Binding(get: { mediaError != nil }, set: { if !$0 { mediaError = nil } })) { Button("OK", role: .cancel) { mediaError = nil } } message: { Text(mediaError ?? "") }
         .alert("Export is coming soon", isPresented: $showExportNotice) {
             Button("OK", role: .cancel) { }
         } message: {
@@ -111,7 +125,7 @@ struct EditorView: View {
                     .frame(width: 40, height: 40)
                     .background(EditorPalette.panel, in: RoundedRectangle(cornerRadius: 13))
             }
-            Button { showExportNotice = true } label: {
+            Button { Task { await exportComposition() } } label: {
                 AjiIcon(name: "square.and.arrow.up", size: 16, color: .black)
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(.black)
@@ -185,6 +199,12 @@ struct EditorView: View {
                 }
                 .font(.system(size: max(19, canvasWidth * 0.105), weight: .black, design: .rounded))
                 .tracking(-1.5)
+            case .video:
+                if let assetName = layer.assetName, let image = MediaAssetStore.thumbnail(for: ProjectStore.mediaURL(named: assetName)) {
+                    Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: canvasWidth * 0.78, maxHeight: canvasHeight * 0.78).clipShape(RoundedRectangle(cornerRadius: 10))
+                } else { AjiIcon(name: "video", size: 32, color: EditorPalette.orange) }
+            case .audio:
+                VStack(spacing: 8) { AjiIcon(name: "waveform", size: 30, color: EditorPalette.orange); Text(layer.name).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white) }
             case .image:
                 if let assetName = layer.assetName,
                    let image = UIImage(contentsOfFile: ProjectStore.imageURL(named: assetName).path) {
@@ -377,6 +397,12 @@ struct EditorView: View {
                         .padding(15).background(EditorPalette.panel, in: RoundedRectangle(cornerRadius: 14))
                     }
                     addLayerButton(aj("Image placeholder"), icon: "photo", kind: .image)
+                    Button { showLayerPicker = false; showVideoImporter = true } label: {
+                        HStack(spacing: 13) { AjiIcon(name: "video", size: 20, color: EditorPalette.orange).frame(width: 24); Text(aj("Import video")).foregroundStyle(.white).font(.system(size: 14, weight: .semibold)); Spacer(); AjiIcon(name: "plus", size: 15, color: EditorPalette.muted) }.padding(15).background(EditorPalette.panel, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    Button { showLayerPicker = false; showAudioImporter = true } label: {
+                        HStack(spacing: 13) { AjiIcon(name: "waveform", size: 20, color: EditorPalette.orange).frame(width: 24); Text(aj("Import audio")).foregroundStyle(.white).font(.system(size: 14, weight: .semibold)); Spacer(); AjiIcon(name: "plus", size: 15, color: EditorPalette.muted) }.padding(15).background(EditorPalette.panel, in: RoundedRectangle(cornerRadius: 14))
+                    }
                     addLayerButton(aj("Background"), icon: "rectangle.fill", kind: .background)
                 }
                 .padding(20)
@@ -496,7 +522,7 @@ struct EditorView: View {
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
-                    ForEach(["Off", "Soft Blur", "Glow", "Monochrome", "Warm", "Dream"], id: \.self) { effect in
+                    ForEach(["Off", "Soft Blur", "Glow", "Monochrome", "Warm", "Dream", "Sepia", "Invert", "Vignette", "Sharpen", "Contrast", "Fade", "Cool", "Vintage"], id: \.self) { effect in
                         Button {
                             withAnimation(.easeInOut(duration: reduceMotion ? 0.05 : 0.28)) { selectedEffect = effect }
                         } label: {
@@ -572,6 +598,47 @@ struct EditorView: View {
         persistDocument()
     }
 
+
+    private func importFile(_ result: Result<URL, Error>, kind: EditorLayer.Kind) {
+        do {
+            let source = try result.get()
+            let access = source.startAccessingSecurityScopedResource()
+            defer { if access { source.stopAccessingSecurityScopedResource() } }
+            let ext = source.pathExtension.isEmpty ? (kind == .video ? "mp4" : "m4a") : source.pathExtension
+            guard let name = ProjectStore.saveMedia(source, ext: ext) else { throw CocoaError(.fileWriteUnknown) }
+            addLayer(kind: kind, assetName: name)
+            persistDocument()
+        } catch { mediaError = error.localizedDescription }
+    }
+
+    @MainActor
+    private func exportComposition() async {
+        guard !isExporting else { return }
+        isPlaying = false
+        isExporting = true
+        exportProgress = 0
+        defer { isExporting = false }
+        let dimensions = project.dimensions.components(separatedBy: " · ").first ?? "1080 × 1920"
+        let parts = dimensions.components(separatedBy: " × ")
+        let width = min(1280, max(480, Int(parts.first ?? "1080") ?? 1080))
+        let height = min(1280, max(480, Int(parts.last ?? "1920") ?? 1920))
+        let fps = min(30, max(24, frameRate))
+        let totalFrames = Int(duration * Double(fps))
+        do {
+            let url = try await AjiVideoExporter.export(width: width, height: height, fps: fps, frameCount: totalFrames, audioURL: layers.first(where: { $0.kind == .audio && $0.assetName != nil }).map { ProjectStore.mediaURL(named: $0.assetName!) }) { frame in
+                let time = Double(frame) / Double(fps)
+                let canvas = AjiExportCanvas(layers: layers, time: time, effect: selectedEffect, amount: effectAmount)
+                    .frame(width: CGFloat(width), height: CGFloat(height))
+                let renderer = ImageRenderer(content: canvas)
+                renderer.scale = 1
+                let image = renderer.uiImage
+                exportProgress = Double(frame + 1) / Double(totalFrames)
+                return image
+            }
+            exportURL = url
+        } catch { mediaError = error.localizedDescription }
+    }
+
     private func restoreDocument() {
         guard let document = ProjectStore.loadDocument(name: project.name), !document.layers.isEmpty else { return }
         layers = document.layers.map { $0.restore() }
@@ -612,6 +679,22 @@ private struct EffectPreviewModifier: ViewModifier {
             content.saturation(1 + amount * 0.35).hueRotation(.degrees(-18 * amount)).brightness(0.04 * amount)
         case "Dream":
             content.blur(radius: 4 * amount).saturation(1 + amount * 0.25).brightness(0.08 * amount)
+        case "Sepia":
+            content.colorMultiply(Color(red: 1, green: 0.78, blue: 0.52)).saturation(1 - amount * 0.65)
+        case "Invert":
+            content.colorInvert().opacity(amount).overlay(content.opacity(1 - amount))
+        case "Vignette":
+            content.overlay(RadialGradient(colors: [.clear, .black.opacity(amount * 0.78)], center: .center, startRadius: 30, endRadius: 380))
+        case "Sharpen":
+            content.contrast(1 + amount * 0.8)
+        case "Contrast":
+            content.contrast(1 + amount * 1.4)
+        case "Fade":
+            content.opacity(1 - amount * 0.22).brightness(amount * 0.12).saturation(1 - amount * 0.4)
+        case "Cool":
+            content.colorMultiply(Color(red: 0.72, green: 0.86, blue: 1)).saturation(1 + amount * 0.2)
+        case "Vintage":
+            content.saturation(1 - amount * 0.45).contrast(1 + amount * 0.25).brightness(amount * 0.06).hueRotation(.degrees(-12 * amount))
         default:
             content
         }
