@@ -42,6 +42,9 @@ struct MotionProject: Identifiable {
 }
 
 struct ContentView: View {
+    @StateObject private var locale = LanguageStore.shared
+    @AppStorage("ajijo.haptics") private var hapticsEnabled = true
+    @AppStorage("ajijo.reduceMotion") private var reduceMotion = false
     @State private var selectedTab: AppTab = .projects
     @State private var showingNewProject = false
     @State private var showingChangelog = false
@@ -60,6 +63,8 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 26) {
                         if selectedTab == .projects {
                             projectHome
+                        } else if selectedTab == .settings {
+                            settingsPage
                         } else {
                             secondaryPage
                         }
@@ -150,7 +155,7 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 7) {
                 Text("YOUR CREATIVE SPACE").font(.system(size: 10, weight: .bold)).tracking(2.2).foregroundStyle(AjiTheme.orange)
                 Text("Make it\nmove.").font(.system(size: 42, weight: .bold, design: .rounded)).tracking(-1.8).lineSpacing(-5)
-                Text("Everything starts with an idea.").font(.system(size: 14)).foregroundStyle(AjiTheme.muted)
+                Text(aj("Everything starts with an idea.")).font(.system(size: 14)).foregroundStyle(AjiTheme.muted)
             }
 
             Button { showingNewProject = true } label: {
@@ -160,8 +165,8 @@ struct ContentView: View {
                         AjiIcon(name: "plus", size: 22, color: .black)
                     }
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Create project").font(.system(size: 17, weight: .bold))
-                        Text("Start with a blank canvas").font(.system(size: 12)).foregroundStyle(.white.opacity(0.72))
+                        Text(aj("Create project")).font(.system(size: 17, weight: .bold))
+                        Text(aj("Start with a blank canvas")).font(.system(size: 12)).foregroundStyle(.white.opacity(0.72))
                     }
                     Spacer()
                     AjiIcon(name: "arrow.right", size: 15, color: .black).font(.system(size: 15, weight: .bold))
@@ -173,7 +178,7 @@ struct ContentView: View {
             .buttonStyle(.plain)
 
             HStack {
-                Text("Recent projects").font(.system(size: 19, weight: .bold, design: .rounded))
+                Text(aj("Recent projects")).font(.system(size: 19, weight: .bold, design: .rounded))
                 Spacer()
                 Text("\(projects.count) PROJECTS").font(.system(size: 9, weight: .bold)).tracking(1.3).foregroundStyle(AjiTheme.muted)
             }
@@ -207,16 +212,67 @@ struct ContentView: View {
     private var emptyProjects: some View {
         VStack(spacing: 10) {
             AjiIcon(name: "square", size: 30, color: AjiTheme.orange)
-            Text("No projects yet").font(.system(size: 15, weight: .semibold))
+            Text(aj("No projects yet")).font(.system(size: 15, weight: .semibold))
             Text("Create your first composition.").font(.system(size: 12)).foregroundStyle(AjiTheme.muted)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 30)
         .background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 18))
     }
 
+
+    private var settingsPage: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Text(aj("Settings")).font(.system(size: 34, weight: .bold, design: .rounded))
+            Text(aj("Make AjiJo feel like yours")).font(.system(size: 14)).foregroundStyle(AjiTheme.muted)
+            VStack(alignment: .leading, spacing: 12) {
+                Text(aj("Language")).font(.system(size: 11, weight: .bold)).foregroundStyle(AjiTheme.muted)
+                ForEach(locale.languages, id: \.code) { language in
+                    Button {
+                        withAnimation(.easeInOut(duration: reduceMotion ? 0 : 0.2)) { locale.language = language.code }
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(language.native).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                                Text(language.title).font(.system(size: 10)).foregroundStyle(AjiTheme.muted)
+                            }
+                            Spacer()
+                            if locale.language == language.code {
+                                AjiIcon(name: "checkmark", size: 16, color: AjiTheme.orange)
+                            }
+                        }
+                        .padding(12)
+                        .background(locale.language == language.code ? AjiTheme.orange.opacity(0.10) : AjiTheme.raised, in: RoundedRectangle(cornerRadius: 12))
+                    }.buttonStyle(.plain)
+                }
+            }
+            .padding(15).background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+            VStack(spacing: 0) {
+                Toggle(isOn: $hapticsEnabled) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(aj("Haptics")).font(.system(size: 14, weight: .semibold))
+                        Text(aj("Subtle feedback on controls")).font(.system(size: 11)).foregroundStyle(AjiTheme.muted)
+                    }
+                }.tint(AjiTheme.orange).padding(14)
+                Divider().overlay(Color.white.opacity(0.08))
+                Toggle(isOn: $reduceMotion) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(aj("Reduce motion")).font(.system(size: 14, weight: .semibold))
+                        Text(aj("Use shorter interface transitions")).font(.system(size: 11)).foregroundStyle(AjiTheme.muted)
+                    }
+                }.tint(AjiTheme.orange).padding(14)
+            }
+            .background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+            VStack(alignment: .leading, spacing: 7) {
+                Text(aj("About AjiJo")).font(.system(size: 14, weight: .semibold))
+                Text("AjiJo 0.5.0").font(.system(size: 12, weight: .medium, design: .monospaced)).foregroundStyle(AjiTheme.orange)
+                Text(aj("Settings saved automatically")).font(.system(size: 11)).foregroundStyle(AjiTheme.muted)
+            }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 18))
+        }
+    }
+
     private var secondaryPage: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(selectedTab.rawValue).font(.system(size: 34, weight: .bold, design: .rounded))
+            Text(aj(selectedTab.rawValue)).font(.system(size: 34, weight: .bold, design: .rounded))
             Text(pageSubtitle).font(.system(size: 14)).foregroundStyle(AjiTheme.muted)
             VStack(spacing: 12) {
                 AjiIcon(name: selectedTab.icon, size: 32, color: AjiTheme.orange).font(.system(size: 32)).foregroundStyle(AjiTheme.orange)
@@ -243,7 +299,7 @@ struct ContentView: View {
                 Button { withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) { selectedTab = tab } } label: {
                     VStack(spacing: 6) {
                         AjiIcon(name: tab.icon, size: 17, color: selectedTab == tab ? AjiTheme.orange : AjiTheme.muted).font(.system(size: 17, weight: .semibold))
-                        Text(tab.rawValue).font(.system(size: 9, weight: .semibold))
+                        Text(aj(tab.rawValue)).font(.system(size: 9, weight: .semibold))
                     }
                     .foregroundStyle(selectedTab == tab ? AjiTheme.orange : AjiTheme.muted)
                     .frame(maxWidth: .infinity).frame(height: 58)
