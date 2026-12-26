@@ -81,7 +81,7 @@ struct ContentView: View {
         .sheet(isPresented: $showingNewProject) {
             NewProjectSheet { name, size, fps in
                 let project = MotionProject(name: name, dimensions: "\(size) · \(fps) FPS", updated: "Just now", tint: AjiTheme.orange)
-                withAnimation(.spring(response: 0.48, dampingFraction: 0.84)) {
+                withAnimation(reduceMotion ? nil : .spring(response: 0.48, dampingFraction: 0.84)) {
                     projects.insert(project, at: 0)
                     selectedTab = .projects
                 }
@@ -154,7 +154,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 7) {
                 Text(aj("YOUR CREATIVE SPACE")).font(.system(size: 10, weight: .bold)).tracking(2.2).foregroundStyle(AjiTheme.orange)
-                Text("Make it\nmove.").font(.system(size: 42, weight: .bold, design: .rounded)).tracking(-1.8).lineSpacing(-5)
+                Text(aj("Make it\nmove.")).font(.system(size: 42, weight: .bold, design: .rounded)).tracking(-1.8).lineSpacing(-5)
                 Text(aj("Everything starts with an idea.")).font(.system(size: 14)).foregroundStyle(AjiTheme.muted)
             }
 
@@ -296,7 +296,7 @@ struct ContentView: View {
     private var dock: some View {
         HStack(spacing: 4) {
             ForEach(AppTab.allCases, id: \.self) { tab in
-                Button { withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) { selectedTab = tab } } label: {
+                Button { if hapticsEnabled { UIImpactFeedbackGenerator(style: .light).impactOccurred() }; withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.78)) { selectedTab = tab } } label: {
                     VStack(spacing: 6) {
                         AjiIcon(name: tab.icon, size: 17, color: selectedTab == tab ? AjiTheme.orange : AjiTheme.muted).font(.system(size: 17, weight: .semibold))
                         Text(aj(tab.rawValue)).font(.system(size: 9, weight: .semibold))
