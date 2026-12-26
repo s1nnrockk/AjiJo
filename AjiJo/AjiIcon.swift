@@ -104,6 +104,11 @@ struct AjiIcon: View {
                 rect(18,4,2,16,1)
             case "checkmark":
                 line([CGPoint(x: 4,y: 12),CGPoint(x: 10,y: 18),CGPoint(x: 20,y: 6)])
+            case "globe":
+                circle(2,2,20)
+                line([CGPoint(x: 2,y: 12),CGPoint(x: 22,y: 12)])
+                line([CGPoint(x: 12,y: 2),CGPoint(x: 9,y: 7),CGPoint(x: 8,y: 12),CGPoint(x: 9,y: 17),CGPoint(x: 12,y: 22)])
+                line([CGPoint(x: 12,y: 2),CGPoint(x: 15,y: 7),CGPoint(x: 16,y: 12),CGPoint(x: 15,y: 17),CGPoint(x: 12,y: 22)])
             case "ellipsis":
                 circle(2,10,4); circle(10,10,4); circle(18,10,4)
             default:
