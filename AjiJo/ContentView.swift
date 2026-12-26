@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 private enum AjiTheme {
     static let background = Color(red: 0.018, green: 0.018, blue: 0.018)
@@ -25,11 +26,19 @@ private enum AppTab: String, CaseIterable {
 }
 
 struct MotionProject: Identifiable {
-    let id = UUID()
+    let id: UUID
     var name: String
     var dimensions: String
     var updated: String
     var tint: Color
+
+    init(id: UUID = UUID(), name: String, dimensions: String, updated: String, tint: Color) {
+        self.id = id
+        self.name = name
+        self.dimensions = dimensions
+        self.updated = updated
+        self.tint = tint
+    }
 }
 
 struct ContentView: View {
@@ -62,11 +71,15 @@ struct ContentView: View {
                 dock
             }
         }
+        .onAppear { restoreProjects() }
+        .onChange(of: projects.count) { _ in persistProjects() }
         .sheet(isPresented: $showingNewProject) {
             NewProjectSheet { name, size, fps in
                 let project = MotionProject(name: name, dimensions: "\(size) · \(fps) FPS", updated: "Just now", tint: AjiTheme.orange)
-                projects.insert(project, at: 0)
-                selectedTab = .projects
+                withAnimation(.spring(response: 0.48, dampingFraction: 0.84)) {
+                    projects.insert(project, at: 0)
+                    selectedTab = .projects
+                }
                 activeProject = project
             }
             .presentationDetents([.medium, .large])
@@ -74,6 +87,7 @@ struct ContentView: View {
         }
         .fullScreenCover(item: $activeProject) { project in
             EditorView(project: project)
+                .transition(.opacity.combined(with: .scale(scale: 0.985)))
         }
         .sheet(isPresented: $showingChangelog) {
             ChangelogSheet()
@@ -82,25 +96,44 @@ struct ContentView: View {
         }
     }
 
+    private func restoreProjects() {
+        guard let saved = ProjectStore.loadProjects(), !saved.isEmpty else { return }
+        projects = saved.map { item in
+            MotionProject(id: item.id, name: item.name, dimensions: item.dimensions,
+                          updated: item.updated, tint: Color(hex: item.tintHex))
+        }
+    }
+
+    private func persistProjects() {
+        let saved = projects.map { project -> SavedProject in
+            var r: CGFloat = 1, g: CGFloat = 1, b: CGFloat = 1, a: CGFloat = 1
+            UIColor(project.tint).getRed(&r, green: &g, blue: &b, alpha: &a)
+            let hex = String(format: "%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
+            return SavedProject(id: project.id, name: project.name, dimensions: project.dimensions,
+                                updated: project.updated, tintHex: hex)
+        }
+        ProjectStore.saveProjects(saved)
+    }
+
     private var header: some View {
         HStack {
             HStack(spacing: 9) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 10).fill(AjiTheme.orange).frame(width: 34, height: 34)
-                    Image(systemName: "a.square.fill").font(.system(size: 18, weight: .black)).foregroundStyle(.black)
+                    AjiIcon(name: "square.stack.3d.up.fill", size: 18, color: .black).font(.system(size: 18, weight: .black)).foregroundStyle(.black)
                 }
                 Text("AjiJo").font(.system(size: 22, weight: .bold, design: .rounded)).tracking(-0.7)
             }
             Spacer()
             Button { showingChangelog = true } label: {
-                Image(systemName: "clock.arrow.circlepath")
+                AjiIcon(name: "clock.arrow.circlepath", size: 17)
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.8))
                     .frame(width: 42, height: 42)
                     .background(AjiTheme.surface, in: Circle())
             }
             Button { showingNewProject = true } label: {
-                Image(systemName: "plus")
+                AjiIcon(name: "plus", size: 18, color: .black)
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(.black)
                     .frame(width: 42, height: 42)
@@ -131,7 +164,7 @@ struct ContentView: View {
                         Text("Start with a blank canvas").font(.system(size: 12)).foregroundStyle(.white.opacity(0.72))
                     }
                     Spacer()
-                    Image(systemName: "arrow.up.right").font(.system(size: 15, weight: .bold))
+                    AjiIcon(name: "arrow.right", size: 15, color: .black).font(.system(size: 15, weight: .bold))
                 }
                 .foregroundStyle(.black)
                 .padding(17)
@@ -156,14 +189,14 @@ struct ContentView: View {
             }
 
             HStack(spacing: 12) {
-                Image(systemName: "sparkles").foregroundStyle(AjiTheme.orange)
+                AjiIcon(name: "sparkles", size: 18).foregroundStyle(AjiTheme.orange)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("AjiJo is just getting started").font(.system(size: 13, weight: .semibold))
                     Text("More creative tools are on the way.").font(.system(size: 11)).foregroundStyle(AjiTheme.muted)
                 }
                 Spacer()
                 Button { showingChangelog = true } label: {
-                    Image(systemName: "arrow.right").foregroundStyle(AjiTheme.orange)
+                    AjiIcon(name: "arrow.right", size: 16).foregroundStyle(AjiTheme.orange)
                 }
             }
             .padding(15)
@@ -173,7 +206,7 @@ struct ContentView: View {
 
     private var emptyProjects: some View {
         VStack(spacing: 10) {
-            Image(systemName: "square.dashed").font(.system(size: 30)).foregroundStyle(AjiTheme.orange)
+            AjiIcon(name: "square", size: 30).font(.system(size: 30)).foregroundStyle(AjiTheme.orange)
             Text("No projects yet").font(.system(size: 15, weight: .semibold))
             Text("Create your first composition.").font(.system(size: 12)).foregroundStyle(AjiTheme.muted)
         }
@@ -186,7 +219,7 @@ struct ContentView: View {
             Text(selectedTab.rawValue).font(.system(size: 34, weight: .bold, design: .rounded))
             Text(pageSubtitle).font(.system(size: 14)).foregroundStyle(AjiTheme.muted)
             VStack(spacing: 12) {
-                Image(systemName: selectedTab.icon).font(.system(size: 32)).foregroundStyle(AjiTheme.orange)
+                AjiIcon(name: selectedTab.icon, size: 32).font(.system(size: 32)).foregroundStyle(AjiTheme.orange)
                 Text("Coming in a future update").font(.system(size: 16, weight: .semibold))
                 Text("This space is reserved for the next AjiJo tools.").font(.system(size: 12)).foregroundStyle(AjiTheme.muted).multilineTextAlignment(.center)
             }
@@ -209,7 +242,7 @@ struct ContentView: View {
             ForEach(AppTab.allCases, id: \.self) { tab in
                 Button { withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) { selectedTab = tab } } label: {
                     VStack(spacing: 6) {
-                        Image(systemName: tab.icon).font(.system(size: 17, weight: .semibold))
+                        AjiIcon(name: tab.icon, size: 17).font(.system(size: 17, weight: .semibold))
                         Text(tab.rawValue).font(.system(size: 9, weight: .semibold))
                     }
                     .foregroundStyle(selectedTab == tab ? AjiTheme.orange : AjiTheme.muted)
@@ -236,7 +269,7 @@ private struct ProjectRow: View {
         HStack(spacing: 13) {
             ZStack {
                 RoundedRectangle(cornerRadius: 12).fill(project.tint.opacity(0.15))
-                Image(systemName: "waveform.path").font(.system(size: 20, weight: .semibold)).foregroundStyle(project.tint)
+                AjiIcon(name: "waveform.path", size: 20).font(.system(size: 20, weight: .semibold)).foregroundStyle(project.tint)
             }
             .frame(width: 54, height: 54)
             VStack(alignment: .leading, spacing: 5) {
@@ -245,7 +278,7 @@ private struct ProjectRow: View {
                 Text(project.updated).font(.system(size: 10)).foregroundStyle(AjiTheme.orange)
             }
             Spacer()
-            Image(systemName: "ellipsis").foregroundStyle(AjiTheme.muted).padding(.horizontal, 5)
+            AjiIcon(name: "ellipsis", size: 18).foregroundStyle(AjiTheme.muted).padding(.horizontal, 5)
         }
         .padding(12)
         .background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 18))
@@ -338,12 +371,15 @@ private struct ChangelogSheet: View {
                         }
                         VStack(alignment: .leading, spacing: 15) {
                             HStack {
-                                Text("v0.3.0 — Keyframe animation").font(.system(size: 16, weight: .bold))
+                                Text("v0.4.0 — Projects, media & motion").font(.system(size: 16, weight: .bold))
                                 Spacer()
                                 Text("DEC 26, 2026").font(.system(size: 9, weight: .bold)).foregroundStyle(AjiTheme.muted)
                             }
-                            changelogItem("diamond.fill", "Keyframes for position, scale, rotation, and opacity")
+                            changelogItem("diamond.fill", "Smooth eased keyframe interpolation")
                             changelogItem("play.fill", "Looping timeline playback at project FPS")
+                            changelogItem("photo", "Import photos from your library into image layers")
+                            changelogItem("square.stack.3d.up", "Projects and editor layers saved locally")
+                            changelogItem("sparkles", "Custom vector icon set and smoother interface transitions")
                             changelogItem("slider.horizontal.3", "Simple layer properties panel")
                             changelogItem("square.stack.3d.up", "Timeline keyframe markers")
                             changelogItem("sparkles", "OLED + orange visual identity")
@@ -353,7 +389,7 @@ private struct ChangelogSheet: View {
                             changelogItem("clock.arrow.circlepath", "Built-in changelog screen")
                         }
                         .padding(17).background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 18))
-                        Text("The first animation tools are ready. Media import, effects, audio, and video export are still in development.")
+                        Text("Projects and imported images are now stored on this device. Video export, audio, and live effects are still in development.")
                             .font(.system(size: 12)).foregroundStyle(AjiTheme.muted).lineSpacing(4)
                     }
                     .padding(22)
@@ -373,5 +409,17 @@ private struct ChangelogSheet: View {
             Image(systemName: icon).foregroundStyle(AjiTheme.orange).frame(width: 20)
             Text(title).font(.system(size: 13)).foregroundStyle(.white.opacity(0.86))
         }
+    }
+}
+
+
+private extension Color {
+    init(hex: String) {
+        let value = UInt64(hex, radix: 16) ?? 0xFF6614
+        self.init(.sRGB,
+                  red: Double((value >> 16) & 0xFF) / 255,
+                  green: Double((value >> 8) & 0xFF) / 255,
+                  blue: Double(value & 0xFF) / 255,
+                  opacity: 1)
     }
 }
