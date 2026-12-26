@@ -28,13 +28,15 @@ struct LayerKeyframe: Identifiable, Equatable, Codable {
 
 struct EditorLayer: Identifiable {
     enum Kind: Equatable {
-        case shape, text, image, background
+        case shape, text, image, video, audio, background
 
         var icon: String {
             switch self {
             case .shape: return "square"
             case .text: return "textformat"
             case .image: return "photo"
+            case .video: return "video"
+            case .audio: return "waveform"
             case .background: return "rectangle.fill"
             }
         }
@@ -44,6 +46,8 @@ struct EditorLayer: Identifiable {
             case .shape: return "Shape"
             case .text: return "Text"
             case .image: return "Image"
+            case .video: return "Video"
+            case .audio: return "Audio"
             case .background: return "Background"
             }
         }
