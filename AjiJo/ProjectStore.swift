@@ -22,6 +22,10 @@ struct SavedLayer: Codable {
     var basePose: LayerPose
     var keyframes: [LayerKeyframe]
     var assetName: String?
+    var sourceIn: Double?
+    var sourceOut: Double?
+    var effectName: String?
+    var effectAmount: Double?
 
     init(_ layer: EditorLayer) {
         id = layer.id
@@ -42,6 +46,10 @@ struct SavedLayer: Codable {
         basePose = layer.basePose
         keyframes = layer.keyframes
         assetName = layer.assetName
+        sourceIn = layer.sourceIn
+        sourceOut = layer.sourceOut
+        effectName = layer.effectName
+        effectAmount = layer.effectAmount
     }
 
     func restore() -> EditorLayer {
@@ -60,6 +68,10 @@ struct SavedLayer: Codable {
         layer.basePose = basePose
         layer.keyframes = keyframes
         layer.assetName = assetName
+        layer.sourceIn = sourceIn ?? 0
+        layer.sourceOut = sourceOut ?? 10
+        layer.effectName = effectName ?? "Off"
+        layer.effectAmount = effectAmount ?? 0.55
         return layer
     }
 }
