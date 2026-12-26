@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct LayerPose: Equatable {
+struct LayerPose: Equatable, Codable {
     var x: CGFloat = 0.5
     var y: CGFloat = 0.42
     var scale: CGFloat = 1
@@ -8,7 +8,8 @@ struct LayerPose: Equatable {
     var opacity: CGFloat = 1
 
     static func interpolate(_ a: LayerPose, _ b: LayerPose, progress raw: CGFloat) -> LayerPose {
-        let t = min(1, max(0, raw))
+        let linear = min(1, max(0, raw))
+        let t = linear * linear * (3 - 2 * linear)
         return LayerPose(
             x: a.x + (b.x - a.x) * t,
             y: a.y + (b.y - a.y) * t,
@@ -19,7 +20,7 @@ struct LayerPose: Equatable {
     }
 }
 
-struct LayerKeyframe: Identifiable, Equatable {
+struct LayerKeyframe: Identifiable, Equatable, Codable {
     let id = UUID()
     var time: Double
     var pose: LayerPose
@@ -56,6 +57,7 @@ struct EditorLayer: Identifiable {
     var locked: Bool
     var basePose = LayerPose()
     var keyframes: [LayerKeyframe] = []
+    var assetName: String? = nil
 
     func pose(at time: Double) -> LayerPose {
         guard !keyframes.isEmpty else { return basePose }
