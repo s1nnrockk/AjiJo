@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0] — 2026-12-26
+### Added
+- Keyframe data model for animated layer properties.
+- Timeline playback at the project frame rate with looping.
+- Animated position, scale, rotation, and opacity.
+- Keyframe markers in the timeline.
+- Layer properties panel with direct controls.
+- Quick add actions for shape, text, and image placeholder layers.
+
+### Notes
+- Image layers are still placeholders. Media import, effects processing, audio, and video export are planned for later milestones.
+
 ## [0.2.0] — 2026-12-26
 ### Added
 - Full-screen motion editor opened from recent projects and immediately after project creation.
@@ -21,6 +33,3 @@
 - Changelog sheet.
 - XcodeGen project configuration.
 - GitHub Actions workflow for building an unsigned IPA artifact.
-
-### Notes
-- This is the first UI milestone. The timeline, layer system, keyframes, effects, and media editor are not implemented yet.
