@@ -46,9 +46,22 @@ struct AjiIcon: View {
                 line([CGPoint(x: 4,y: 6), CGPoint(x: 20,y: 6)])
                 line([CGPoint(x: 12,y: 6), CGPoint(x: 12,y: 20)])
                 line([CGPoint(x: 8,y: 20), CGPoint(x: 16,y: 20)])
-            case "square", "square.on.circle", "square.stack.3d.up.fill":
+            case "square", "square.on.circle", "square.stack.3d.up.fill", "plus.square":
                 rect(4,4,16,16,2)
                 if name.contains("stack") { line([CGPoint(x: 7,y: 2),CGPoint(x: 21,y: 2),CGPoint(x: 21,y: 16)]) }
+                if name == "plus.square" {
+                    line([CGPoint(x: 12,y: 8),CGPoint(x: 12,y: 16)])
+                    line([CGPoint(x: 8,y: 12),CGPoint(x: 16,y: 12)])
+                }
+            case "square.grid.2x2":
+                rect(3,3,8,8,1); rect(13,3,8,8,1)
+                rect(3,13,8,8,1); rect(13,13,8,8,1)
+            case "rectangle.fill", "dock.rectangle":
+                rect(2,5,20,14,3)
+                if name == "dock.rectangle" {
+                    line([CGPoint(x: 5,y: 15),CGPoint(x: 19,y: 15)])
+                    circle(6,7,2); circle(11,7,2); circle(16,7,2)
+                }
             case "eye":
                 line([CGPoint(x: 2,y: 12),CGPoint(x: 6,y: 7),CGPoint(x: 12,y: 5),CGPoint(x: 18,y: 7),CGPoint(x: 22,y: 12),CGPoint(x: 18,y: 17),CGPoint(x: 12,y: 19),CGPoint(x: 6,y: 17),CGPoint(x: 2,y: 12)])
                 circle(9,9,6)
