@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0] — 2026-12-26
+### Added
+- Custom SwiftUI vector icon set replacing SF Symbol image usage throughout the interface.
+- Local project library persistence using an atomic JSON file.
+- Editor document autosave for layers, visibility, lock state, transforms, and keyframes.
+- Photo library import for image layers, with media copied into app storage.
+- Smooth ease-in-out interpolation between keyframes.
+- Spring-based selection and navigation transitions.
+
+### Notes
+- The editor supports imported still images. Video import, audio, live effects, and video export remain in development.
+
+
 ## [0.3.0] — 2026-12-26
 ### Added
 - Keyframe data model for animated layer properties.
