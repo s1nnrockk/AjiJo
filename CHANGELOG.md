@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0] — 2026-12-26
+### Added
+- Import photos from the photo library and store them in the project media folder.
+- Import video and audio files through the iOS Files picker; imported assets become timeline layers.
+- MP4 export rendered from the animated composition at up to 30 FPS, with selected canvas effects baked into the output.
+- Imported video frames are rendered into the exported composition; the first audio layer is mixed into the MP4.
+- Export progress and the iOS share sheet for saving or sharing the rendered video.
+- Expanded live and export effects: Sepia, Invert, Vignette, Sharpen, Contrast, Fade, Cool, and Vintage.
+
+### Notes
+- Video export renders the current 10-second composition. Imported audio is mixed from the beginning and trimmed to the composition duration.
+- Video import is currently file-based; imported video is represented by its frames during export. Multiple audio tracks, clip trimming, and full media waveform editing are future work.
+
 ## [0.5.0] — 2026-12-26
 ### Added
 - iOS deployment target remains iOS 16.0, covering devices on iOS 27.2.1 and later supported releases.
@@ -23,7 +36,7 @@
 - Spring-based selection and navigation transitions.
 
 ### Notes
-- The editor supports imported still images. Video import, audio, live effects, and video export remain in development.
+- The editor supports still-image layers, video/audio imports, and MP4 export.
 
 
 ## [0.3.0] — 2026-12-26
