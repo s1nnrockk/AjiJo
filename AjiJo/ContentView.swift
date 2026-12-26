@@ -180,7 +180,7 @@ struct ContentView: View {
             HStack {
                 Text(aj("Recent projects")).font(.system(size: 19, weight: .bold, design: .rounded))
                 Spacer()
-                Text("\(projects.count) PROJECTS").font(.system(size: 9, weight: .bold)).tracking(1.3).foregroundStyle(AjiTheme.muted)
+                Text("\(projects.count) " + aj("PROJECTS").uppercased()).font(.system(size: 9, weight: .bold)).tracking(1.3).foregroundStyle(AjiTheme.muted)
             }
 
             if projects.isEmpty {
