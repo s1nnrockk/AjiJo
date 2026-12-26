@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.7.0] — 2026-12-26
+### Added
+- Actual AVPlayer-based video playback in the editor preview, synchronized to play and pause.
+- Imported audio playback during timeline preview, with multiple audio layers supported.
+- Source IN and OUT trimming controls for imported video and audio clips.
+- Trimmed clip lengths reflected visually on the timeline.
+- Per-layer effect selection and intensity, saved with the project and rendered during MP4 export.
+- MP4 export now mixes every imported audio layer and respects each audio clip's source trim range.
+
+### Notes
+- Media clips currently start at composition time zero; moving clips to arbitrary timeline positions is the next timeline milestone.
+- Video preview uses native AVPlayer. Export remains a frame-render pipeline, capped at 30 FPS and 1280 px per dimension.
+- The editor timeline is still a 10-second composition prototype. Audio volume automation, waveform visualization, clip splitting, and multi-position clip placement are not implemented yet.
+
+
 ## [0.6.0] — 2026-12-26
 ### Added
 - Import photos from the photo library and store them in the project media folder.
