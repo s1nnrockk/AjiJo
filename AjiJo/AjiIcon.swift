@@ -102,6 +102,8 @@ struct AjiIcon: View {
             case "forward.frame.fill":
                 line([CGPoint(x: 4,y: 4),CGPoint(x: 15,y: 12),CGPoint(x: 4,y: 20)], close: true)
                 rect(18,4,2,16,1)
+            case "checkmark":
+                line([CGPoint(x: 4,y: 12),CGPoint(x: 10,y: 18),CGPoint(x: 20,y: 6)])
             case "ellipsis":
                 circle(2,10,4); circle(10,10,4); circle(18,10,4)
             default:
