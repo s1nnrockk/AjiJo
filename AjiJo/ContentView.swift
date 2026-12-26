@@ -338,7 +338,7 @@ private struct ChangelogSheet: View {
                         }
                         VStack(alignment: .leading, spacing: 15) {
                             HStack {
-                                Text("v0.1.0 — First look").font(.system(size: 16, weight: .bold))
+                                Text("v0.2.0 — Editor preview").font(.system(size: 16, weight: .bold))
                                 Spacer()
                                 Text("DEC 26, 2026").font(.system(size: 9, weight: .bold)).foregroundStyle(AjiTheme.muted)
                             }
@@ -349,7 +349,7 @@ private struct ChangelogSheet: View {
                             changelogItem("clock.arrow.circlepath", "Built-in changelog screen")
                         }
                         .padding(17).background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 18))
-                        Text("AjiJo is in active early development. Editing tools are not included in this first interface milestone.")
+                        Text("The full-screen editor workspace is now in place. Keyframe animation, live playback, effects processing, and final rendering are still in development.")
                             .font(.system(size: 12)).foregroundStyle(AjiTheme.muted).lineSpacing(4)
                     }
                     .padding(22)
