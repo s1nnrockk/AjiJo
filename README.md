@@ -1,20 +1,29 @@
 # AjiJo
 
-AjiJo is an original, open-source iOS motion-design editor inspired by the creative workflow of mobile animation apps.
+AjiJo is an original iOS motion-design editor built around a simple creative workflow.
 
-The goal is to build a capable editor with a deliberately simple interface: OLED-black surfaces, vivid orange accents, and a compact bottom dock.
+The interface uses OLED-black surfaces, vivid orange accents, clear labels, and compact controls. The goal is to keep everyday editing approachable while building a capable animation engine underneath.
 
 ## Current stage
-- Main workspace and project dashboard
-- Full-screen editor with canvas preview, layers, timeline, transport, and tool dock
-- New-project sheet with canvas presets, frame rate, and project naming
-- Layer creation and basic visibility/lock inspector
+- Projects dashboard and project creation
+- Full-screen canvas preview
+- Layer stack and timeline
+- Timeline playback with looping
+- Keyframe animation for position, scale, rotation, and opacity
+- Layer properties panel with direct controls
+- Keyframe markers and time scrubber
 - Bottom dock: Projects, Templates, Assets, Settings
 - Changelog screen
-- Initial iOS SwiftUI app scaffold
+
+## In development
+- Import photos and video
+- Bezier easing and keyframe interpolation options
+- Real-time effects and transitions
+- Audio tracks
+- Render and export video
 
 ## Build
-The Xcode project is generated from `project.yml` with XcodeGen. The GitHub Actions workflow builds an unsigned iOS app package and uploads the IPA artifact. Installing it on a device requires a suitable signing method.
+The Xcode project is generated from `project.yml` with XcodeGen. GitHub Actions builds an unsigned iOS package and uploads the artifact. Installing it on a device requires a suitable signing method.
 
 ```bash
 brew install xcodegen
@@ -23,10 +32,10 @@ xcodebuild -project AjiJo.xcodeproj -scheme AjiJo -sdk iphoneos -configuration R
 ```
 
 ## Design direction
-- OLED black (#050505) background
-- AjiJo orange accent (#FF7A1A)
-- Minimal typography and clear hierarchy
-- Project-first workflow; advanced editing tools will be added in later stages
+- OLED black background
+- AjiJo orange accent
+- Simple controls with advanced properties kept in a focused inspector
+- Project-first workflow
 
 ## License
 MIT
