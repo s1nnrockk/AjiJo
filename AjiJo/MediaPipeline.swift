@@ -1,0 +1,218 @@
+import SwiftUI
+import AVFoundation
+import AVKit
+import CoreVideo
+import CoreGraphics
+import UIKit
+
+struct ExportedMedia: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+struct ActivityShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+enum MediaAssetStore {
+    static func thumbnail(for url: URL) -> UIImage? {
+        let asset = AVURLAsset(url: url)
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 720, height: 720)
+        guard let frame = try? generator.copyCGImage(at: .zero, actualTime: nil) else { return nil }
+        return UIImage(cgImage: frame)
+    }
+}
+
+struct AjiExportCanvas: View {
+    let layers: [EditorLayer]
+    let time: Double
+    let effect: String
+    let amount: Double
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                Color.black
+                ForEach(layers) { layer in
+                    if layer.visible {
+                        layerContent(layer, size: proxy.size)
+                            .opacity(layer.pose(at: time).opacity)
+                            .scaleEffect(layer.pose(at: time).scale)
+                            .rotationEffect(.degrees(layer.pose(at: time).rotation))
+                            .offset(x: (layer.pose(at: time).x - 0.5) * proxy.size.width,
+                                    y: (layer.pose(at: time).y - 0.5) * proxy.size.height)
+                    }
+                }
+            }
+            .modifier(AjiExportEffect(effect: effect, amount: amount))
+            .frame(width: proxy.size.width, height: proxy.size.height)
+            .clipped()
+        }
+        .background(Color.black)
+    }
+
+    @ViewBuilder
+    private func layerContent(_ layer: EditorLayer, size: CGSize) -> some View {
+        switch layer.kind {
+        case .background:
+            LinearGradient(colors: [Color(red: 0.14, green: 0.14, blue: 0.14), .black],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+        case .shape:
+            RoundedRectangle(cornerRadius: size.width * 0.055)
+                .fill(layer.color.gradient)
+                .frame(width: size.width * 0.34, height: size.width * 0.34)
+                .shadow(color: layer.color.opacity(0.35), radius: 25, y: 10)
+        case .text:
+            VStack(spacing: 5) {
+                Text("MAKE")
+                Text("IT MOVE.").foregroundStyle(Color(red: 1, green: 0.36, blue: 0.08))
+            }
+            .font(.system(size: max(19, size.width * 0.105), weight: .black, design: .rounded))
+            .tracking(-1.5)
+        case .image:
+            if let name = layer.assetName, let image = UIImage(contentsOfFile: ProjectStore.imageURL(named: name).path) {
+                Image(uiImage: image).resizable().scaledToFit()
+                    .frame(maxWidth: size.width * 0.82, maxHeight: size.height * 0.82)
+            }
+        case .video:
+            if let name = layer.assetName, let image = MediaAssetStore.thumbnail(for: ProjectStore.mediaURL(named: name)) {
+                Image(uiImage: image).resizable().scaledToFit()
+                    .frame(maxWidth: size.width * 0.82, maxHeight: size.height * 0.82)
+            }
+        case .audio:
+            EmptyView()
+        }
+    }
+}
+
+private struct AjiExportEffect: ViewModifier {
+    let effect: String
+    let amount: Double
+    func body(content: Content) -> some View {
+        switch effect {
+        case "Soft Blur": content.blur(radius: 9 * amount)
+        case "Glow": content.shadow(color: Color.orange.opacity(amount * 0.9), radius: 28 * amount)
+        case "Monochrome": content.saturation(1 - amount)
+        case "Warm": content.saturation(1 + amount * 0.35).hueRotation(.degrees(-18 * amount)).brightness(0.04 * amount)
+        case "Dream": content.blur(radius: 4 * amount).saturation(1 + amount * 0.25).brightness(0.08 * amount)
+        case "Sepia": content.colorMultiply(Color(red: 1, green: 0.78, blue: 0.52)).saturation(1 - amount * 0.65)
+        case "Invert": content.colorInvert().opacity(amount).overlay(content.opacity(1 - amount))
+        case "Vignette": content.overlay(RadialGradient(colors: [.clear, .black.opacity(amount * 0.78)], center: .center, startRadius: 30, endRadius: 700))
+        case "Sharpen": content.contrast(1 + amount * 0.8)
+        case "Contrast": content.contrast(1 + amount * 1.4)
+        case "Fade": content.opacity(1 - amount * 0.22).brightness(amount * 0.12).saturation(1 - amount * 0.4)
+        case "Cool": content.colorMultiply(Color(red: 0.72, green: 0.86, blue: 1)).saturation(1 + amount * 0.2)
+        case "Vintage": content.saturation(1 - amount * 0.45).contrast(1 + amount * 0.25).brightness(amount * 0.06).hueRotation(.degrees(-12 * amount))
+        default: content
+        }
+    }
+}
+
+enum AjiVideoExporter {
+    static func export(width: Int, height: Int, fps: Int, frameCount: Int, audioURL: URL?,
+                       frameProvider: @MainActor (Int) -> UIImage?) async throws -> URL {
+        let silentURL = FileManager.default.temporaryDirectory.appendingPathComponent("ajijo-video-\(UUID().uuidString).mp4")
+        let writer = try AVAssetWriter(outputURL: silentURL, fileType: .mp4)
+        let settings: [String: Any] = [
+            AVVideoCodecKey: AVVideoCodecType.h264,
+            AVVideoWidthKey: width,
+            AVVideoHeightKey: height,
+            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: max(2_000_000, width * height * 4)]
+        ]
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
+        input.expectsMediaDataInRealTime = false
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(
+            assetWriterInput: input,
+            sourcePixelBufferAttributes: [
+                kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32ARGB,
+                kCVPixelBufferWidthKey as String: width,
+                kCVPixelBufferHeightKey as String: height,
+                kCVPixelBufferCGImageCompatibilityKey as String: true,
+                kCVPixelBufferCGBitmapContextCompatibilityKey as String: true
+            ])
+        guard writer.canAdd(input) else { throw ExportError.writerSetup }
+        writer.add(input)
+        guard writer.startWriting() else { throw writer.error ?? ExportError.writerStart }
+        writer.startSession(atSourceTime: .zero)
+
+        for index in 0..<frameCount {
+            while !input.isReadyForMoreMediaData {
+                if writer.status == .failed { throw writer.error ?? ExportError.frameWrite }
+                try await Task.sleep(nanoseconds: 2_000_000)
+            }
+            guard let image = await frameProvider(index), let buffer = makePixelBuffer(image, width: width, height: height) else {
+                throw ExportError.frameRender
+            }
+            let time = CMTime(value: Int64(index), timescale: Int32(fps))
+            guard adaptor.append(buffer, withPresentationTime: time) else {
+                throw writer.error ?? ExportError.frameWrite
+            }
+        }
+        input.markAsFinished()
+        await withCheckedContinuation { continuation in
+            writer.finishWriting { continuation.resume() }
+        }
+        guard writer.status == .completed else { throw writer.error ?? ExportError.writerFinish }
+
+        guard let audioURL else { return silentURL }
+        return try await muxAudio(videoURL: silentURL, audioURL: audioURL)
+    }
+
+    private static func makePixelBuffer(_ image: UIImage, width: Int, height: Int) -> CVPixelBuffer? {
+        var optionalBuffer: CVPixelBuffer?
+        let attributes = [kCVPixelBufferCGImageCompatibilityKey: true,
+                          kCVPixelBufferCGBitmapContextCompatibilityKey: true] as CFDictionary
+        guard CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32ARGB, attributes, &optionalBuffer) == kCVReturnSuccess,
+              let buffer = optionalBuffer,
+              let cgImage = image.cgImage else { return nil }
+        CVPixelBufferLockBaseAddress(buffer, [])
+        defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+        guard let context = CGContext(data: CVPixelBufferGetBaseAddress(buffer),
+                                      width: width, height: height, bitsPerComponent: 8,
+                                      bytesPerRow: CVPixelBufferGetBytesPerRow(buffer),
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return buffer
+    }
+
+    private static func muxAudio(videoURL: URL, audioURL: URL) async throws -> URL {
+        let composition = AVMutableComposition()
+        let videoAsset = AVURLAsset(url: videoURL)
+        guard let sourceVideo = try await videoAsset.loadTracks(withMediaType: .video).first,
+              let videoTrack = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) else {
+            throw ExportError.audioMux
+        }
+        let videoDuration = try await videoAsset.load(.duration)
+        try videoTrack.insertTimeRange(CMTimeRange(start: .zero, duration: videoDuration), of: sourceVideo, at: .zero)
+        let audioAsset = AVURLAsset(url: audioURL)
+        if let sourceAudio = try await audioAsset.loadTracks(withMediaType: .audio).first,
+           let audioTrack = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+            let audioDuration = try await audioAsset.load(.duration)
+            let duration = CMTimeMinimum(videoDuration, audioDuration)
+            try audioTrack.insertTimeRange(CMTimeRange(start: .zero, duration: duration), of: sourceAudio, at: .zero)
+        }
+        let output = FileManager.default.temporaryDirectory.appendingPathComponent("AjiJo-\(UUID().uuidString).mp4")
+        guard let session = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality) else {
+            throw ExportError.audioMux
+        }
+        session.outputURL = output
+        session.outputFileType = .mp4
+        await withCheckedContinuation { continuation in
+            session.exportAsynchronously { continuation.resume() }
+        }
+        guard session.status == .completed else { throw session.error ?? ExportError.audioMux }
+        return output
+    }
+
+    enum ExportError: Error {
+        case writerSetup, writerStart, writerFinish, frameWrite, frameRender, audioMux
+    }
+}
