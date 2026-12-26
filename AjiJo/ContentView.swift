@@ -189,14 +189,14 @@ struct ContentView: View {
             }
 
             HStack(spacing: 12) {
-                AjiIcon(name: "sparkles", size: 18).foregroundStyle(AjiTheme.orange)
+                AjiIcon(name: "sparkles", size: 18, color: AjiTheme.orange)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("AjiJo is just getting started").font(.system(size: 13, weight: .semibold))
                     Text("More creative tools are on the way.").font(.system(size: 11)).foregroundStyle(AjiTheme.muted)
                 }
                 Spacer()
                 Button { showingChangelog = true } label: {
-                    AjiIcon(name: "arrow.right", size: 16).foregroundStyle(AjiTheme.orange)
+                    AjiIcon(name: "arrow.right", size: 16, color: AjiTheme.orange)
                 }
             }
             .padding(15)
@@ -206,7 +206,7 @@ struct ContentView: View {
 
     private var emptyProjects: some View {
         VStack(spacing: 10) {
-            AjiIcon(name: "square", size: 30).font(.system(size: 30)).foregroundStyle(AjiTheme.orange)
+            AjiIcon(name: "square", size: 30, color: AjiTheme.orange)
             Text("No projects yet").font(.system(size: 15, weight: .semibold))
             Text("Create your first composition.").font(.system(size: 12)).foregroundStyle(AjiTheme.muted)
         }
@@ -278,7 +278,7 @@ private struct ProjectRow: View {
                 Text(project.updated).font(.system(size: 10)).foregroundStyle(AjiTheme.orange)
             }
             Spacer()
-            AjiIcon(name: "ellipsis", size: 18).foregroundStyle(AjiTheme.muted).padding(.horizontal, 5)
+            AjiIcon(name: "ellipsis", size: 18, color: AjiTheme.muted).padding(.horizontal, 5)
         }
         .padding(12)
         .background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 18))
