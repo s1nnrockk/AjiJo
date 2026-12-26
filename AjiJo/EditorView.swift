@@ -21,8 +21,11 @@ struct EditorView: View {
     ]
 
     private let duration: Double = 10
-    private let frameRate = 30
-    private let ticker = Timer.publish(every: 1.0 / 30.0, on: .main, in: .common).autoconnect()
+    private var frameRate: Int {
+        let value = project.dimensions.components(separatedBy: " · ").last?.components(separatedBy: " ").first
+        return max(1, Int(value ?? "30") ?? 30)
+    }
+    private let ticker = Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()
     private let tools = [
         ("Move", "cursorarrow"), ("Shape", "square.on.circle"),
         ("Text", "textformat"), ("Image", "photo"), ("Effects", "wand.and.stars")
@@ -72,10 +75,10 @@ struct EditorView: View {
         }
         .onReceive(ticker) { _ in
             guard isPlaying else { return }
-            if playhead + 1.0 / Double(frameRate) >= duration {
+            if playhead + 1.0 / 60.0 >= duration {
                 playhead = 0
             } else {
-                playhead += 1.0 / Double(frameRate)
+                playhead += 1.0 / 60.0
             }
         }
         .onChange(of: selectedLayer) { _ in
@@ -212,7 +215,7 @@ struct EditorView: View {
     private var transport: some View {
         HStack(spacing: 18) {
             Button { playhead = 0 } label: { AjiIcon(name: "backward.end.fill", size: 15) }
-            Button { isPlaying.toggle() } label: {
+            Button { withAnimation(.easeInOut(duration: 0.18)) { isPlaying.toggle() } } label: {
                 AjiIcon(name: isPlaying ? "pause.fill" : "play.fill", size: 16, color: .black)
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(.black)
@@ -330,7 +333,7 @@ struct EditorView: View {
         HStack(spacing: 0) {
             ForEach(tools, id: \.0) { tool in
                 Button {
-                    selectedTool = tool.0
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) { selectedTool = tool.0 }
                     if tool.0 == "Shape" { addLayer(kind: .shape) }
                     if tool.0 == "Text" { addLayer(kind: .text) }
                     if tool.0 == "Image" { addLayer(kind: .image) }
@@ -408,9 +411,11 @@ struct EditorView: View {
             locked: false
         )
         layer.assetName = assetName
-        layers.insert(layer, at: 0)
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
+            layers.insert(layer, at: 0)
+            selectedLayer = 0
+        }
         persistDocument()
-        selectedLayer = 0
         showInspector = kind == .shape || kind == .text
     }
 
