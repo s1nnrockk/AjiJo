@@ -62,7 +62,7 @@ Current limits: video export is capped at 30 FPS and 1280 px per dimension. The 
 
 ### Timeline and layer controls (0.7.0)
 - Imported videos play in the editor preview, synchronized with the editor transport.
-- Multiple imported audio layers can play together and are mixed into MP4 exports.
+- Multiple imported audio layers can play together and are mixed into MP4 exports; audio embedded in imported video files is included too.
 - Video and audio layers have source IN/OUT trim controls; clip duration is reflected in the timeline.
 - Each visual layer can have its own effect and intensity, persisted in the project and included in export.
 
