@@ -5,6 +5,10 @@ AjiJo is an original iOS motion-design editor built around a simple creative wor
 The interface uses OLED-black surfaces, vivid orange accents, clear labels, and compact controls. The goal is to keep everyday editing approachable while building a capable animation engine underneath.
 
 ## Current stage
+- Live canvas effect previews with adjustable intensity (blur, glow, monochrome, warm, dream)
+- App settings for language, haptics, and reduced motion
+- Interface localization: English, Russian, Ukrainian, German, French, Spanish, Turkish
+- iOS 16.0 deployment target for compatibility with iOS 27.2.1
 - Local project library and editor document autosave
 - Photo library import for image layers
 - Custom vector icon set and spring-based UI transitions
@@ -20,6 +24,7 @@ The interface uses OLED-black surfaces, vivid orange accents, clear labels, and 
 - Changelog screen
 
 ## In development
+- Full effect stack per layer and persistent effect presets
 - Import video
 - Bezier curve editor and per-keyframe easing controls
 - Real-time effects and transitions
