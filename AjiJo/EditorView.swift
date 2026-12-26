@@ -75,7 +75,7 @@ struct EditorView: View {
         .alert("Export is coming soon", isPresented: $showExportNotice) {
             Button("OK", role: .cancel) { }
         } message: {
-            Text("The animation editor is taking shape. Video rendering will be added after the timeline and keyframe tools.")
+            Text(aj("The animation editor is taking shape. Video rendering will be added after the timeline and keyframe tools."))
         }
         .onReceive(ticker) { _ in
             guard isPlaying else { return }
@@ -149,12 +149,12 @@ struct EditorView: View {
                 .background(Color(red: 0.08, green: 0.08, blue: 0.08))
                 .clipShape(RoundedRectangle(cornerRadius: 5))
                 .overlay(alignment: .topLeading) {
-                    Text("PREVIEW").font(.system(size: 8, weight: .bold)).tracking(1.5)
+                    Text(aj("PREVIEW")).font(.system(size: 8, weight: .bold)).tracking(1.5)
                         .foregroundStyle(.white.opacity(0.45)).padding(9)
                 }
                 HStack(spacing: 7) {
                     Circle().fill(EditorPalette.orange).frame(width: 5, height: 5)
-                    Text("CANVAS").font(.system(size: 9, weight: .bold)).tracking(1.4).foregroundStyle(EditorPalette.muted)
+                    Text(aj("CANVAS")).font(.system(size: 9, weight: .bold)).tracking(1.4).foregroundStyle(EditorPalette.muted)
                     Text("·").foregroundStyle(EditorPalette.muted)
                     Text(project.dimensions.components(separatedBy: " · ").first ?? "1080 × 1920")
                         .font(.system(size: 9, weight: .medium, design: .monospaced)).foregroundStyle(EditorPalette.muted)
@@ -180,8 +180,8 @@ struct EditorView: View {
                     .shadow(color: layer.color.opacity(0.35), radius: 25, y: 10)
             case .text:
                 VStack(spacing: 5) {
-                    Text("MAKE")
-                    Text("IT MOVE.").foregroundStyle(EditorPalette.orange)
+                    Text(aj("MAKE"))
+                    Text(aj("IT MOVE.")).foregroundStyle(EditorPalette.orange)
                 }
                 .font(.system(size: max(19, canvasWidth * 0.105), weight: .black, design: .rounded))
                 .tracking(-1.5)
@@ -197,7 +197,7 @@ struct EditorView: View {
                     ZStack {
                         RoundedRectangle(cornerRadius: 16).fill(EditorPalette.panel)
                         AjiIcon(name: "photo", size: 30, color: EditorPalette.orange)
-                        Text("ADD PHOTO").font(.system(size: 8, weight: .bold)).tracking(1).foregroundStyle(EditorPalette.muted).offset(y: 27)
+                        Text(aj("ADD PHOTO")).font(.system(size: 8, weight: .bold)).tracking(1).foregroundStyle(EditorPalette.muted).offset(y: 27)
                     }
                     .frame(width: canvasWidth * 0.42, height: canvasWidth * 0.32)
                 }
@@ -246,12 +246,12 @@ struct EditorView: View {
     private var timeline: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("TIMELINE").font(.system(size: 9, weight: .bold)).tracking(1.6).foregroundStyle(EditorPalette.muted)
+                Text(aj("TIMELINE")).font(.system(size: 9, weight: .bold)).tracking(1.6).foregroundStyle(EditorPalette.muted)
                 Spacer()
                 Text("\(layers.reduce(0) { $0 + $1.keyframes.count }) KEYFRAMES")
                     .font(.system(size: 8, weight: .bold, design: .monospaced)).foregroundStyle(EditorPalette.orange)
                 Button { showLayerPicker = true } label: {
-                    HStack(spacing: 4) { AjiIcon(name: "plus", size: 11, color: EditorPalette.orange); Text("Add").font(.system(size: 10, weight: .bold)) }.foregroundStyle(EditorPalette.orange)
+                    HStack(spacing: 4) { AjiIcon(name: "plus", size: 11, color: EditorPalette.orange); Text(aj("Add")).font(.system(size: 10, weight: .bold)) }.foregroundStyle(EditorPalette.orange)
                 }
                 .padding(.leading, 10)
             }
@@ -433,7 +433,7 @@ struct EditorView: View {
                         effectsSection
                         Divider().overlay(Color.white.opacity(0.10))
                         VStack(alignment: .leading, spacing: 5) {
-                            Text("LAYER CONTROLS").font(.system(size: 9, weight: .bold)).tracking(1.6).foregroundStyle(EditorPalette.orange)
+                            Text(aj("LAYER CONTROLS")).font(.system(size: 9, weight: .bold)).tracking(1.6).foregroundStyle(EditorPalette.orange)
                             Text(layers.indices.contains(selectedLayer) ? layers[selectedLayer].name : "Layer")
                                 .font(.system(size: 23, weight: .bold, design: .rounded))
                         }
@@ -458,7 +458,7 @@ struct EditorView: View {
                             Button(action: addKeyframe) {
                                 HStack(spacing: 8) {
                                     AjiIcon(name: "diamond.fill", size: 15, color: .black)
-                                    Text("Add keyframe at \(timecode)")
+                                    Text("\(aj("Add keyframe")) · \(timecode)")
                                 }
                                 .font(.system(size: 13, weight: .bold))
                                     .foregroundStyle(.black)
