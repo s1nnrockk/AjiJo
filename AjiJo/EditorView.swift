@@ -5,6 +5,10 @@ import UIKit
 
 struct EditorView: View {
     let project: MotionProject
+    @StateObject private var locale = LanguageStore.shared
+    @AppStorage("ajijo.reduceMotion") private var reduceMotion = false
+    @State private var selectedEffect = "Off"
+    @State private var effectAmount: Double = 0.55
     @Environment(\.dismiss) private var dismiss
     @State private var isPlaying = false
     @State private var playhead: Double = 0
@@ -140,6 +144,7 @@ struct EditorView: View {
                         }
                     }
                 }
+                .modifier(EffectPreviewModifier(effect: selectedEffect, amount: effectAmount))
                 .frame(width: canvasWidth, height: canvasHeight)
                 .background(Color(red: 0.08, green: 0.08, blue: 0.08))
                 .clipShape(RoundedRectangle(cornerRadius: 5))
@@ -365,7 +370,7 @@ struct EditorView: View {
                     PhotosPicker(selection: $selectedPhoto, matching: .images) {
                         HStack(spacing: 13) {
                             AjiIcon(name: "photo", size: 20, color: EditorPalette.orange).frame(width: 24)
-                            Text("Import photo").foregroundStyle(.white).font(.system(size: 14, weight: .semibold))
+                            Text(aj("Import photo")).foregroundStyle(.white).font(.system(size: 14, weight: .semibold))
                             Spacer()
                             AjiIcon(name: "plus", size: 15, color: EditorPalette.muted)
                         }
@@ -380,7 +385,7 @@ struct EditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") { showLayerPicker = false }.foregroundStyle(EditorPalette.orange)
+                    Button(aj("Done")) { showLayerPicker = false }.foregroundStyle(EditorPalette.orange)
                 }
             }
         }
@@ -425,6 +430,8 @@ struct EditorView: View {
                 EditorPalette.background.ignoresSafeArea()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 19) {
+                        effectsSection
+                        Divider().overlay(Color.white.opacity(0.10))
                         VStack(alignment: .leading, spacing: 5) {
                             Text("LAYER CONTROLS").font(.system(size: 9, weight: .bold)).tracking(1.6).foregroundStyle(EditorPalette.orange)
                             Text(layers.indices.contains(selectedLayer) ? layers[selectedLayer].name : "Layer")
@@ -433,21 +440,21 @@ struct EditorView: View {
 
                         if layers.indices.contains(selectedLayer) {
                             HStack {
-                                HStack(spacing: 8) { AjiIcon(name: "eye", size: 16); Text("Visible") }
+                                HStack(spacing: 8) { AjiIcon(name: "eye", size: 16); Text(aj("Visible")) }
                                 Spacer()
                                 Toggle("Visible", isOn: $layers[selectedLayer].visible).labelsHidden().tint(EditorPalette.orange)
                             }
                             HStack {
-                                HStack(spacing: 8) { AjiIcon(name: "lock", size: 16); Text("Locked") }
+                                HStack(spacing: 8) { AjiIcon(name: "lock", size: 16); Text(aj("Locked")) }
                                 Spacer()
                                 Toggle("Locked", isOn: $layers[selectedLayer].locked).labelsHidden().tint(EditorPalette.orange)
                             }
                             Divider().overlay(Color.white.opacity(0.1))
-                            poseControl("Position X", value: poseBinding(\.x), range: 0...1, display: { "\(Int($0 * 100))%" })
-                            poseControl("Position Y", value: poseBinding(\.y), range: 0...1, display: { "\(Int($0 * 100))%" })
-                            poseControl("Scale", value: poseBinding(\.scale), range: 0.2...2.5, display: { String(format: "%.2fx", $0) })
-                            poseControl("Rotation", value: poseBinding(\.rotation), range: -180...180, display: { "\(Int($0))°" })
-                            poseControl("Opacity", value: poseBinding(\.opacity), range: 0...1, display: { "\(Int($0 * 100))%" })
+                            poseControl(aj("Position X"), value: poseBinding(\.x), range: 0...1, display: { "\(Int($0 * 100))%" })
+                            poseControl(aj("Position Y"), value: poseBinding(\.y), range: 0...1, display: { "\(Int($0 * 100))%" })
+                            poseControl(aj("Scale"), value: poseBinding(\.scale), range: 0.2...2.5, display: { String(format: "%.2fx", $0) })
+                            poseControl(aj("Rotation"), value: poseBinding(\.rotation), range: -180...180, display: { "\(Int($0))°" })
+                            poseControl(aj("Opacity"), value: poseBinding(\.opacity), range: 0...1, display: { "\(Int($0 * 100))%" })
                             Button(action: addKeyframe) {
                                 HStack(spacing: 8) {
                                     AjiIcon(name: "diamond.fill", size: 15, color: .black)
@@ -469,11 +476,56 @@ struct EditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") { showInspector = false }.foregroundStyle(EditorPalette.orange)
+                    Button(aj("Done")) { showInspector = false }.foregroundStyle(EditorPalette.orange)
                 }
             }
         }
         .presentationDetents([.medium, .large])
+    }
+
+
+    private var effectsSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(aj("Effects")).font(.system(size: 17, weight: .bold))
+                    Text(aj("Effect preview")).font(.system(size: 10)).foregroundStyle(EditorPalette.muted)
+                }
+                Spacer()
+                Text(selectedEffect.uppercased()).font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(EditorPalette.orange)
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(["Off", "Soft Blur", "Glow", "Monochrome", "Warm", "Dream"], id: \.self) { effect in
+                        Button {
+                            withAnimation(.easeInOut(duration: reduceMotion ? 0.05 : 0.28)) { selectedEffect = effect }
+                        } label: {
+                            VStack(spacing: 7) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 10).fill(Color(red: 0.10, green: 0.10, blue: 0.10))
+                                    Circle().fill(LinearGradient(colors: [EditorPalette.orange, Color(red: 0.9, green: 0.25, blue: 0.12)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                        .frame(width: 26, height: 26)
+                                        .modifier(EffectPreviewModifier(effect: effect, amount: 0.75))
+                                }
+                                .frame(width: 58, height: 48)
+                                Text(aj(effect)).font(.system(size: 9, weight: .semibold)).foregroundStyle(selectedEffect == effect ? EditorPalette.orange : .white.opacity(0.72))
+                            }
+                            .padding(7)
+                            .background(selectedEffect == effect ? EditorPalette.orange.opacity(0.12) : EditorPalette.panel, in: RoundedRectangle(cornerRadius: 13))
+                            .overlay(RoundedRectangle(cornerRadius: 13).stroke(selectedEffect == effect ? EditorPalette.orange.opacity(0.7) : .clear, lineWidth: 1))
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }
+            HStack {
+                Text(aj("Intensity")).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+                Spacer()
+                Text("\(Int(effectAmount * 100))%").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(EditorPalette.orange)
+            }
+            Slider(value: $effectAmount, in: 0...1).tint(EditorPalette.orange)
+        }
+        .padding(15)
+        .background(EditorPalette.panel, in: RoundedRectangle(cornerRadius: 17))
     }
 
     private func poseControl(_ title: String, value: Binding<CGFloat>, range: ClosedRange<CGFloat>, display: @escaping (CGFloat) -> String) -> some View {
@@ -540,6 +592,29 @@ private struct Diamond: Shape {
         path.addLine(to: CGPoint(x: rect.minX, y: rect.midY))
         path.closeSubpath()
         return path
+    }
+}
+
+
+private struct EffectPreviewModifier: ViewModifier {
+    let effect: String
+    let amount: Double
+
+    func body(content: Content) -> some View {
+        switch effect {
+        case "Soft Blur":
+            content.blur(radius: 9 * amount)
+        case "Glow":
+            content.shadow(color: Color(red: 1, green: 0.34, blue: 0.08).opacity(amount * 0.9), radius: 28 * amount)
+        case "Monochrome":
+            content.saturation(1 - amount)
+        case "Warm":
+            content.saturation(1 + amount * 0.35).hueRotation(.degrees(-18 * amount)).brightness(0.04 * amount)
+        case "Dream":
+            content.blur(radius: 4 * amount).saturation(1 + amount * 0.25).brightness(0.08 * amount)
+        default:
+            content
+        }
     }
 }
 
