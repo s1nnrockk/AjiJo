@@ -423,14 +423,17 @@ private struct ChangelogSheet: View {
                     VStack(alignment: .leading, spacing: 22) {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("WHAT'S NEW").font(.system(size: 10, weight: .bold)).tracking(2).foregroundStyle(AjiTheme.orange)
-                            Text("Changelog").font(.system(size: 32, weight: .bold, design: .rounded))
+                            Text(aj("Changelog")).font(.system(size: 32, weight: .bold, design: .rounded))
                         }
                         VStack(alignment: .leading, spacing: 15) {
                             HStack {
-                                Text("v0.4.0 — Projects, media & motion").font(.system(size: 16, weight: .bold))
+                                Text("v0.5.0 — Effects, settings & languages").font(.system(size: 16, weight: .bold))
                                 Spacer()
                                 Text("DEC 26, 2026").font(.system(size: 9, weight: .bold)).foregroundStyle(AjiTheme.muted)
                             }
+                            changelogItem("wand.and.stars", "Live canvas effect previews with adjustable intensity")
+                            changelogItem("globe", "Seven interface languages")
+                            changelogItem("slider.horizontal.3", "Settings for haptics and reduced motion")
                             changelogItem("diamond.fill", "Smooth eased keyframe interpolation")
                             changelogItem("play.fill", "Looping timeline playback at project FPS")
                             changelogItem("photo", "Import photos from your library into image layers")
@@ -445,7 +448,7 @@ private struct ChangelogSheet: View {
                             changelogItem("clock.arrow.circlepath", "Built-in changelog screen")
                         }
                         .padding(17).background(AjiTheme.surface, in: RoundedRectangle(cornerRadius: 18))
-                        Text("Projects and imported images are now stored on this device. Video export, audio, and live effects are still in development.")
+                        Text("Projects and imported images are saved locally. Effect previews are live; video export, audio, and a full effect stack are still in development.")
                             .font(.system(size: 12)).foregroundStyle(AjiTheme.muted).lineSpacing(4)
                     }
                     .padding(22)
@@ -453,7 +456,7 @@ private struct ChangelogSheet: View {
             }
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Done") { dismiss() }.foregroundStyle(AjiTheme.orange)
+                    Button(aj("Done")) { dismiss() }.foregroundStyle(AjiTheme.orange)
                 }
             }
         }
