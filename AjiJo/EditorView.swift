@@ -1,22 +1,25 @@
 import SwiftUI
+import Combine
 
 struct EditorView: View {
     let project: MotionProject
     @Environment(\.dismiss) private var dismiss
     @State private var isPlaying = false
-    @State private var playhead: Double = 1.8
+    @State private var playhead: Double = 0
     @State private var selectedLayer = 0
     @State private var selectedTool = "Move"
     @State private var showLayerPicker = false
     @State private var showInspector = false
     @State private var showExportNotice = false
     @State private var layers: [EditorLayer] = [
-        .init(name: "Shape 01", kind: .shape, color: Color(red: 1, green: 0.39, blue: 0.08), visible: true, locked: false),
+        .init(name: "Shape 01", kind: .shape, color: EditorPalette.orange, visible: true, locked: false),
         .init(name: "Text layer", kind: .text, color: .white, visible: true, locked: false),
         .init(name: "Background", kind: .background, color: Color(red: 0.12, green: 0.12, blue: 0.12), visible: true, locked: true)
     ]
 
     private let duration: Double = 10
+    private let frameRate = 30
+    private let ticker = Timer.publish(every: 1.0 / 30.0, on: .main, in: .common).autoconnect()
     private let tools = [
         ("Move", "cursorarrow"), ("Shape", "square.on.circle"),
         ("Text", "textformat"), ("Image", "photo"), ("Effects", "wand.and.stars")
@@ -24,11 +27,10 @@ struct EditorView: View {
 
     var body: some View {
         ZStack {
-            Color(red: 0.015, green: 0.015, blue: 0.015).ignoresSafeArea()
+            EditorPalette.background.ignoresSafeArea()
             VStack(spacing: 0) {
                 topBar
-                previewStage
-                    .frame(maxHeight: .infinity)
+                previewStage.frame(maxHeight: .infinity)
                 transport
                 timeline
                 toolBar
@@ -40,7 +42,18 @@ struct EditorView: View {
         .alert("Export is coming soon", isPresented: $showExportNotice) {
             Button("OK", role: .cancel) { }
         } message: {
-            Text("The editor workspace is ready. Rendering and export will arrive in a later update.")
+            Text("The animation editor is taking shape. Video rendering will be added after the timeline and keyframe tools.")
+        }
+        .onReceive(ticker) { _ in
+            guard isPlaying else { return }
+            if playhead + 1.0 / Double(frameRate) >= duration {
+                playhead = 0
+            } else {
+                playhead += 1.0 / Double(frameRate)
+            }
+        }
+        .onChange(of: selectedLayer) { _ in
+            if !layers.indices.contains(selectedLayer) { selectedLayer = max(0, layers.count - 1) }
         }
     }
 
@@ -80,39 +93,26 @@ struct EditorView: View {
 
     private var previewStage: some View {
         GeometryReader { proxy in
+            let canvasWidth = proxy.size.width * 0.82
+            let canvasHeight = canvasWidth / canvasAspect
             VStack(spacing: 10) {
                 Spacer(minLength: 4)
                 ZStack {
-                    RoundedRectangle(cornerRadius: 5)
-                        .fill(Color(red: 0.08, green: 0.08, blue: 0.08))
-                    if layers.contains(where: { $0.kind == .background && $0.visible }) {
-                        LinearGradient(colors: [Color(red: 0.14, green: 0.14, blue: 0.14), .black], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    }
-                    if layers.contains(where: { $0.kind == .shape && $0.visible }) {
-                        RoundedRectangle(cornerRadius: 22)
-                            .fill(EditorPalette.orange.gradient)
-                            .frame(width: proxy.size.width * 0.34, height: proxy.size.width * 0.34)
-                            .rotationEffect(.degrees(-14))
-                            .shadow(color: EditorPalette.orange.opacity(0.35), radius: 25, y: 10)
-                    }
-                    if layers.contains(where: { $0.kind == .text && $0.visible }) {
-                        VStack(spacing: 5) {
-                            Text("MAKE")
-                            Text("IT MOVE.")
-                                .foregroundStyle(EditorPalette.orange)
+                    ForEach(Array(layers.enumerated()), id: \.element.id) { index, layer in
+                        if layer.visible {
+                            layerPreview(layer, pose: layer.pose(at: playhead), canvasWidth: canvasWidth, canvasHeight: canvasHeight)
+                                .overlay {
+                                    if selectedLayer == index && selectedTool == "Move" && layer.kind != .background {
+                                        RoundedRectangle(cornerRadius: 8)
+                                            .stroke(EditorPalette.orange.opacity(0.9), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                                            .frame(width: canvasWidth * 0.52, height: canvasHeight * 0.34)
+                                    }
+                                }
                         }
-                        .font(.system(size: max(19, proxy.size.width * 0.105), weight: .black, design: .rounded))
-                        .tracking(-1.5)
-                        .offset(y: proxy.size.width * 0.22)
-                    }
-                    if selectedTool == "Move" {
-                        RoundedRectangle(cornerRadius: 2)
-                            .stroke(EditorPalette.orange.opacity(0.9), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
-                            .frame(width: proxy.size.width * 0.66, height: proxy.size.width * 0.66)
                     }
                 }
-                .aspectRatio(canvasAspect, contentMode: .fit)
-                .frame(maxWidth: proxy.size.width * 0.82)
+                .frame(width: canvasWidth, height: canvasHeight)
+                .background(Color(red: 0.08, green: 0.08, blue: 0.08))
                 .clipShape(RoundedRectangle(cornerRadius: 5))
                 .overlay(alignment: .topLeading) {
                     Text("PREVIEW").font(.system(size: 8, weight: .bold)).tracking(1.5)
@@ -132,6 +132,41 @@ struct EditorView: View {
         .padding(.horizontal, 12)
     }
 
+    @ViewBuilder
+    private func layerPreview(_ layer: EditorLayer, pose: LayerPose, canvasWidth: CGFloat, canvasHeight: CGFloat) -> some View {
+        Group {
+            switch layer.kind {
+            case .background:
+                LinearGradient(colors: [Color(red: 0.14, green: 0.14, blue: 0.14), .black], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    .frame(width: canvasWidth, height: canvasHeight)
+            case .shape:
+                RoundedRectangle(cornerRadius: 22)
+                    .fill(layer.color.gradient)
+                    .frame(width: canvasWidth * 0.34, height: canvasWidth * 0.34)
+                    .shadow(color: layer.color.opacity(0.35), radius: 25, y: 10)
+            case .text:
+                VStack(spacing: 5) {
+                    Text("MAKE")
+                    Text("IT MOVE.").foregroundStyle(EditorPalette.orange)
+                }
+                .font(.system(size: max(19, canvasWidth * 0.105), weight: .black, design: .rounded))
+                .tracking(-1.5)
+            case .image:
+                ZStack {
+                    RoundedRectangle(cornerRadius: 16).fill(EditorPalette.panel)
+                    Image(systemName: "photo").font(.system(size: 30)).foregroundStyle(EditorPalette.orange)
+                    Text("IMAGE").font(.system(size: 8, weight: .bold)).tracking(1).foregroundStyle(EditorPalette.muted).offset(y: 27)
+                }
+                .frame(width: canvasWidth * 0.42, height: canvasWidth * 0.32)
+            }
+        }
+        .opacity(pose.opacity)
+        .scaleEffect(pose.scale)
+        .rotationEffect(.degrees(pose.rotation))
+        .offset(x: (pose.x - 0.5) * canvasWidth, y: (pose.y - 0.5) * canvasHeight)
+        .animation(.linear(duration: 0.03), value: playhead)
+    }
+
     private var canvasAspect: CGFloat {
         let dimensions = project.dimensions.components(separatedBy: " · ").first ?? "1080 × 1920"
         let values = dimensions.components(separatedBy: " × ")
@@ -149,7 +184,7 @@ struct EditorView: View {
                     .frame(width: 43, height: 43)
                     .background(EditorPalette.orange, in: Circle())
             }
-            Button { playhead = min(duration, playhead + 0.1) } label: { Image(systemName: "forward.end.fill") }
+            Button { playhead = min(duration, playhead + 1.0 / Double(frameRate)) } label: { Image(systemName: "forward.frame.fill") }
             Spacer()
             Text(timecode).font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(.white)
             Text("/ 00:10").font(.system(size: 11, design: .monospaced)).foregroundStyle(EditorPalette.muted)
@@ -161,8 +196,8 @@ struct EditorView: View {
     }
 
     private var timecode: String {
-        let frames = Int(playhead * 30)
-        return String(format: "%02d:%02d", frames / 30, frames % 30)
+        let frames = Int((playhead * Double(frameRate)).rounded())
+        return String(format: "%02d:%02d", frames / frameRate, frames % frameRate)
     }
 
     private var timeline: some View {
@@ -170,11 +205,12 @@ struct EditorView: View {
             HStack {
                 Text("TIMELINE").font(.system(size: 9, weight: .bold)).tracking(1.6).foregroundStyle(EditorPalette.muted)
                 Spacer()
+                Text("\(layers.reduce(0) { $0 + $1.keyframes.count }) KEYFRAMES")
+                    .font(.system(size: 8, weight: .bold, design: .monospaced)).foregroundStyle(EditorPalette.orange)
                 Button { showLayerPicker = true } label: {
-                    Label("Add layer", systemImage: "plus")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(EditorPalette.orange)
+                    Label("Add", systemImage: "plus").font(.system(size: 10, weight: .bold)).foregroundStyle(EditorPalette.orange)
                 }
+                .padding(.leading, 10)
             }
             .padding(.horizontal, 15)
             .padding(.vertical, 12)
@@ -214,15 +250,20 @@ struct EditorView: View {
                                 ZStack(alignment: .leading) {
                                     RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.035))
                                     RoundedRectangle(cornerRadius: 6)
-                                        .fill(layer.color.opacity(selectedLayer == index ? 0.85 : 0.42))
-                                        .frame(width: width * (index == 2 ? 0.98 : 0.63), height: 25)
+                                        .fill(layer.color.opacity(selectedLayer == index ? 0.78 : 0.34))
+                                        .frame(width: width * (index == 2 ? 0.98 : 0.98), height: 25)
                                         .overlay(alignment: .leading) {
-                                            Text(layer.kind == .shape ? "Shape clip" : layer.kind == .text ? "Text clip" : "BG")
+                                            Text(layer.kind.clipName)
                                                 .font(.system(size: 8, weight: .semibold)).foregroundStyle(.black.opacity(0.8)).padding(.horizontal, 7)
                                         }
+                                    ForEach(layer.keyframes) { keyframe in
+                                        Diamond()
+                                            .fill(EditorPalette.orange)
+                                            .frame(width: 8, height: 8)
+                                            .position(x: max(5, width * keyframe.time / duration), y: 19)
+                                    }
                                 }
                                 .frame(height: 39)
-                                .padding(.vertical, 0)
                             }
                         }
                         .frame(width: width, alignment: .leading)
@@ -241,6 +282,7 @@ struct EditorView: View {
             HStack(spacing: 10) {
                 Image(systemName: "minus.magnifyingglass").font(.system(size: 11)).foregroundStyle(EditorPalette.muted)
                 Slider(value: $playhead, in: 0...duration).tint(EditorPalette.orange)
+                    .onEditingChanged { editing in if editing { isPlaying = false } }
                 Image(systemName: "plus.magnifyingglass").font(.system(size: 11)).foregroundStyle(EditorPalette.muted)
             }
             .padding(.horizontal, 14)
@@ -252,7 +294,13 @@ struct EditorView: View {
     private var toolBar: some View {
         HStack(spacing: 0) {
             ForEach(tools, id: \.0) { tool in
-                Button { selectedTool = tool.0 } label: {
+                Button {
+                    selectedTool = tool.0
+                    if tool.0 == "Shape" { addLayer(kind: .shape) }
+                    if tool.0 == "Text" { addLayer(kind: .text) }
+                    if tool.0 == "Image" { addLayer(kind: .image) }
+                    if tool.0 == "Effects" { showInspector = true }
+                } label: {
                     VStack(spacing: 6) {
                         Image(systemName: tool.1).font(.system(size: 17, weight: .semibold))
                         Text(tool.0).font(.system(size: 9, weight: .semibold))
@@ -276,7 +324,7 @@ struct EditorView: View {
                 VStack(spacing: 10) {
                     addLayerButton("Shape layer", icon: "square", kind: .shape)
                     addLayerButton("Text layer", icon: "textformat", kind: .text)
-                    addLayerButton("Image layer", icon: "photo", kind: .image)
+                    addLayerButton("Image placeholder", icon: "photo", kind: .image)
                     addLayerButton("Background", icon: "rectangle.fill", kind: .background)
                 }
                 .padding(20)
@@ -294,9 +342,7 @@ struct EditorView: View {
 
     private func addLayerButton(_ title: String, icon: String, kind: EditorLayer.Kind) -> some View {
         Button {
-            let layer = EditorLayer(name: title, kind: kind, color: kind == .shape ? EditorPalette.orange : .white, visible: true, locked: false)
-            layers.insert(layer, at: 0)
-            selectedLayer = 0
+            addLayer(kind: kind)
             showLayerPicker = false
         } label: {
             HStack(spacing: 13) {
@@ -309,33 +355,63 @@ struct EditorView: View {
         }
     }
 
+    private func addLayer(kind: EditorLayer.Kind) {
+        let layer = EditorLayer(
+            name: "\(kind.clipName) \(layers.filter { $0.kind == kind }.count + 1)",
+            kind: kind,
+            color: kind == .shape ? EditorPalette.orange : .white,
+            visible: true,
+            locked: false
+        )
+        layers.insert(layer, at: 0)
+        selectedLayer = 0
+        showInspector = kind == .shape || kind == .text
+    }
+
     private var inspectorSheet: some View {
         NavigationStack {
             ZStack {
                 EditorPalette.background.ignoresSafeArea()
-                VStack(alignment: .leading, spacing: 18) {
-                    Text("Selected layer").font(.system(size: 22, weight: .bold, design: .rounded))
-                    if layers.indices.contains(selectedLayer) {
-                        Text(layers[selectedLayer].name).font(.system(size: 14, weight: .semibold)).foregroundStyle(EditorPalette.orange)
-                        HStack {
-                            Label("Visible", systemImage: "eye")
-                            Spacer()
-                            Toggle("Visible", isOn: $layers[selectedLayer].visible).labelsHidden().tint(EditorPalette.orange)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 19) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("LAYER CONTROLS").font(.system(size: 9, weight: .bold)).tracking(1.6).foregroundStyle(EditorPalette.orange)
+                            Text(layers.indices.contains(selectedLayer) ? layers[selectedLayer].name : "Layer")
+                                .font(.system(size: 23, weight: .bold, design: .rounded))
                         }
-                        HStack {
-                            Label("Locked", systemImage: "lock")
-                            Spacer()
-                            Toggle("Locked", isOn: $layers[selectedLayer].locked).labelsHidden().tint(EditorPalette.orange)
+
+                        if layers.indices.contains(selectedLayer) {
+                            HStack {
+                                Label("Visible", systemImage: "eye")
+                                Spacer()
+                                Toggle("Visible", isOn: $layers[selectedLayer].visible).labelsHidden().tint(EditorPalette.orange)
+                            }
+                            HStack {
+                                Label("Locked", systemImage: "lock")
+                                Spacer()
+                                Toggle("Locked", isOn: $layers[selectedLayer].locked).labelsHidden().tint(EditorPalette.orange)
+                            }
+                            Divider().overlay(Color.white.opacity(0.1))
+                            poseControl("Position X", value: poseBinding(\.x), range: 0...1, display: { "\(Int($0 * 100))%" })
+                            poseControl("Position Y", value: poseBinding(\.y), range: 0...1, display: { "\(Int($0 * 100))%" })
+                            poseControl("Scale", value: poseBinding(\.scale), range: 0.2...2.5, display: { String(format: "%.2fx", $0) })
+                            poseControl("Rotation", value: poseBinding(\.rotation), range: -180...180, display: { "\(Int($0))°" })
+                            poseControl("Opacity", value: poseBinding(\.opacity), range: 0...1, display: { "\(Int($0 * 100))%" })
+                            Button(action: addKeyframe) {
+                                Label("Add keyframe at \(timecode)", systemImage: "diamond.fill")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(.black)
+                                    .frame(maxWidth: .infinity).padding(14)
+                                    .background(EditorPalette.orange, in: RoundedRectangle(cornerRadius: 13))
+                            }
+                            Text("\(layers[selectedLayer].keyframes.count) keyframes on this layer")
+                                .font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(EditorPalette.muted)
                         }
-                        Divider().overlay(Color.white.opacity(0.1))
-                        Text("Transform controls and keyframe animation will be added in the next editor milestone.")
-                            .font(.system(size: 12)).foregroundStyle(EditorPalette.muted).lineSpacing(4)
                     }
-                    Spacer()
+                    .padding(22)
                 }
-                .padding(22)
             }
-            .navigationTitle("Inspector")
+            .navigationTitle("Properties")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -345,26 +421,60 @@ struct EditorView: View {
         }
         .presentationDetents([.medium, .large])
     }
-}
 
-private struct EditorLayer: Identifiable {
-    enum Kind: Equatable {
-        case shape, text, image, background
-        var icon: String {
-            switch self {
-            case .shape: return "square"
-            case .text: return "textformat"
-            case .image: return "photo"
-            case .background: return "rectangle.fill"
+    private func poseControl(_ title: String, value: Binding<CGFloat>, range: ClosedRange<CGFloat>, display: @escaping (CGFloat) -> String) -> some View {
+        VStack(spacing: 7) {
+            HStack {
+                Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.86))
+                Spacer()
+                Text(display(value.wrappedValue)).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(EditorPalette.orange)
             }
+            Slider(value: value, in: range).tint(EditorPalette.orange)
         }
     }
-    let id = UUID()
-    var name: String
-    var kind: Kind
-    var color: Color
-    var visible: Bool
-    var locked: Bool
+
+    private func poseBinding(_ keyPath: WritableKeyPath<LayerPose, CGFloat>) -> Binding<CGFloat> {
+        Binding(
+            get: {
+                guard layers.indices.contains(selectedLayer) else { return 0 }
+                return layers[selectedLayer].pose(at: playhead)[keyPath: keyPath]
+            },
+            set: { newValue in
+                guard layers.indices.contains(selectedLayer), !layers[selectedLayer].locked else { return }
+                var pose = layers[selectedLayer].pose(at: playhead)
+                pose[keyPath: keyPath] = newValue
+                layers[selectedLayer].basePose = pose
+                if !layers[selectedLayer].keyframes.isEmpty {
+                    layers[selectedLayer].setKeyframe(at: playhead, pose: pose)
+                }
+            }
+        )
+    }
+
+    private func addKeyframe() {
+        guard layers.indices.contains(selectedLayer), !layers[selectedLayer].locked else { return }
+        isPlaying = false
+        var layer = layers[selectedLayer]
+        let pose = layer.pose(at: playhead)
+        if layer.keyframes.isEmpty && playhead > 0 {
+            layer.setKeyframe(at: 0, pose: pose)
+        }
+        layer.basePose = pose
+        layer.setKeyframe(at: playhead, pose: pose)
+        layers[selectedLayer] = layer
+    }
+}
+
+private struct Diamond: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.midY))
+        path.closeSubpath()
+        return path
+    }
 }
 
 private enum EditorPalette {
