@@ -20,11 +20,16 @@ struct ActivityShareSheet: UIViewControllerRepresentable {
 
 enum MediaAssetStore {
     static func thumbnail(for url: URL) -> UIImage? {
+        thumbnail(for: url, at: 0)
+    }
+
+    static func thumbnail(for url: URL, at seconds: Double) -> UIImage? {
         let asset = AVURLAsset(url: url)
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
-        generator.maximumSize = CGSize(width: 720, height: 720)
-        guard let frame = try? generator.copyCGImage(at: .zero, actualTime: nil) else { return nil }
+        generator.maximumSize = CGSize(width: 1280, height: 1280)
+        let time = CMTime(seconds: max(0, seconds), preferredTimescale: 600)
+        guard let frame = try? generator.copyCGImage(at: time, actualTime: nil) else { return nil }
         return UIImage(cgImage: frame)
     }
 }
@@ -81,7 +86,7 @@ struct AjiExportCanvas: View {
                     .frame(maxWidth: size.width * 0.82, maxHeight: size.height * 0.82)
             }
         case .video:
-            if let name = layer.assetName, let image = MediaAssetStore.thumbnail(for: ProjectStore.mediaURL(named: name)) {
+            if let name = layer.assetName, let image = MediaAssetStore.thumbnail(for: ProjectStore.mediaURL(named: name), at: time) {
                 Image(uiImage: image).resizable().scaledToFit()
                     .frame(maxWidth: size.width * 0.82, maxHeight: size.height * 0.82)
             }
@@ -196,7 +201,7 @@ enum AjiVideoExporter {
         if let sourceAudio = try await audioAsset.loadTracks(withMediaType: .audio).first,
            let audioTrack = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
             let audioDuration = try await audioAsset.load(.duration)
-            let duration = CMTimeMinimum(videoDuration, audioDuration)
+            let duration = CMTimeCompare(videoDuration, audioDuration) <= 0 ? videoDuration : audioDuration
             try audioTrack.insertTimeRange(CMTimeRange(start: .zero, duration: duration), of: sourceAudio, at: .zero)
         }
         let output = FileManager.default.temporaryDirectory.appendingPathComponent("AjiJo-\(UUID().uuidString).mp4")
