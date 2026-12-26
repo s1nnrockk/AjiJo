@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0] — 2026-12-26
+### Added
+- iOS deployment target remains iOS 16.0, covering devices on iOS 27.2.1 and later supported releases.
+- Live canvas effect previews: Soft Blur, Glow, Monochrome, Warm, and Dream, with adjustable intensity.
+- Settings page with persistent language selection, haptic feedback, and reduced-motion preferences.
+- Interface localization foundation for English, Russian, Ukrainian, German, French, Spanish, and Turkish.
+
+### Improved
+- Main navigation and project creation copy localized.
+- Editor preview labels and effect controls localized.
+- Reduced-motion preference shortens selected transitions.
+
+
 ## [0.4.0] — 2026-12-26
 ### Added
 - Custom SwiftUI vector icon set replacing SF Symbol image usage throughout the interface.
